@@ -1,11 +1,15 @@
 {
   "dependencies": {
+    "decimal.js": "^10.6.0",
+    "decimal.js-i18n": "^0.3.1",
     "json-bigint": "^1.0.0",
-    "neverthrow": "^8.2.0"
+    "neverthrow": "^8.2.0",
+    "type-fest": "^5.4.3"
   },
   "devDependencies": {
     "@types/json-bigint": "^1",
     "@types/node": "^24.10.1",
+    "madge": "^8.0.0",
     "typescript": "~5.9.3",
     "vite": "^7.2.4",
     "vite-plugin-dts": "^4.5.4",
@@ -40,6 +44,10 @@
       "types": "./dist/integers/smallish.d.ts",
       "default": "./dist/integers/smallish.js"
     },
+    "./decimals": {
+      "types": "./dist/decimals.d.ts",
+      "default": "./dist/decimals.js"
+    },
     "./json": {
       "types": "./dist/json.d.ts",
       "default": "./dist/json.js"
@@ -69,8 +77,12 @@
       "default": "./dist/tagged.js"
     },
     "./urlquery": {
-      "types": "./dist/urlquery/index.d.ts",
-      "default": "./dist/urlquery/index.js"
+      "types": "./dist/urlquery.d.ts",
+      "default": "./dist/urlquery.js"
+    },
+    "./urlquery/ast": {
+      "types": "./dist/urlquery/ast.d.ts",
+      "default": "./dist/urlquery/ast.js"
     },
     "./urlquery/codecs/sync": {
       "types": "./dist/urlquery/codecs/sync.d.ts",
@@ -87,6 +99,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --build",
+    "build:package": "tsc --build tsconfig.src.json",
+    "prepack": "yarn build:package",
     "test": "vitest"
   },
   "type": "module",

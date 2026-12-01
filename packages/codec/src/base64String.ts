@@ -1,7 +1,7 @@
 import { err, ok, type Result } from "neverthrow";
 import type { Tagged } from 'type-fest';
-import type { Json } from "./json";
-import type { JsonCodec } from "./json/codecs";
+import type { Json } from "./json.js";
+import type { JsonCodec } from "./json/codecs.js";
 
 // String which is a valid base64 representation
 export type Base64String = Tagged<string, "Base64String">;
@@ -13,7 +13,7 @@ export namespace Base64String {
 
     if (!base64Regex.test(str)) {
       for (let i = 0; i < str.length; i++) {
-        const char = str[i];
+        const char = str[i]!;
         if (!/[A-Za-z0-9+/=]/.test(char)) {
           return err(`Invalid character '${char}' at position ${i}`);
         }

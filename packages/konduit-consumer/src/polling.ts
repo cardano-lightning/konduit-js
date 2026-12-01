@@ -2,7 +2,7 @@ import type { JsonCodec, JsonError } from "@konduit/codec/json/codecs";
 import type { Result } from "neverthrow";
 import * as jsonCodecs from "@konduit/codec/json/codecs";
 import * as codec from "@konduit/codec";
-import { json2ValidDateCodec, ValidDate } from "./time/absolute";
+import { json2ValidDateCodec, ValidDate } from "./time/absolute.js";
 import { mkIdentityCodec } from "@konduit/codec";
 
 export type SuccessfulFetch<T> = {
@@ -106,6 +106,30 @@ export class PollingInfo<T> {
         });
       }
     );
+  }
+
+  public mapValue<U>(f: (value: T) => U): PollingInfo<U> {
+    if (this.lastFetch) {
+      if ("value" in this.lastFetch) {
+        return new PollingInfo({
+          value: f(this.lastFetch.value),
+          fetchedAt: this.lastFetch.fetchedAt,
+        });
+      } else if ("previousSuccessfulFetch" in this.lastFetch) {
+        const previousSuccessfulFetch = this.lastFetch.previousSuccessfulFetch
+          ? {
+              value: f(this.lastFetch.previousSuccessfulFetch.value),
+              fetchedAt: this.lastFetch.previousSuccessfulFetch.fetchedAt,
+            }
+          : null;
+        return new PollingInfo({
+          error: this.lastFetch.error,
+          fetchedAt: this.lastFetch.fetchedAt,
+          previousSuccessfulFetch,
+        });
+      }
+    }
+    return new PollingInfo<U>(null);
   }
 }
 
