@@ -6,12 +6,12 @@ export default defineConfig({
   build: {
     target: "esnext",
     lib: {
-      entry: resolve(__dirname, "src/index.ts"),
+      entry: resolve(import.meta.dirname, "src/index.ts"),
       name: "Bln",
       formats: ["es", "umd"],
       fileName: (format) => `index.${format}.js`,
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: [],
       output: {
         globals: {},

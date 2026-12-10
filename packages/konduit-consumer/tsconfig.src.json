@@ -12,5 +12,16 @@
     "rootDir": "./src"
   },
   "extends": "./tsconfig.json",
-  "include": ["src/**/*", "wasm/**/*.d.ts", "vite-env.d.ts"]
+  "include": ["src/**/*", "wasm/**/*.d.ts", "vite-env.d.ts"],
+  "references": [
+    {
+      "path": "../bln/tsconfig.src.json"
+    },
+    {
+      "path": "../cardano-keys/tsconfig.src.json"
+    },
+    {
+      "path": "../codec/tsconfig.src.json"
+    }
+  ]
 }

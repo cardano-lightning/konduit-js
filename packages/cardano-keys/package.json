@@ -1,18 +1,18 @@
 {
   "dependencies": {
+    "@konduit/crypto": "workspace:^",
     "@noble/ciphers": "^2.1.1",
     "@noble/hashes": "^2.0.1",
     "@scure/bip39": "^2.0.1",
-    "libsodium-wrappers-sumo": "^0.8.1",
     "neverthrow": "^8.2.0",
     "type-fest": "^5.4.1"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",
     "typescript": "~5.9.3",
-    "vite": "^7.2.4",
-    "vite-plugin-dts": "^4.5.4",
-    "vitest": "^4.0.17"
+    "vite": "^8.4.2",
+    "vite-plugin-dts": "^5.1.2",
+    "vitest": "^5.1.2"
   },
   "exports": {
     ".": {
@@ -54,7 +54,8 @@
     "extract-readme": "node scripts/extract-readme-example.js",
     "prepack": "yarn build:package",
     "test": "yarn extract-readme && vitest run",
-    "test:watch": "yarn extract-readme && vitest"
+    "test:watch": "yarn extract-readme && vitest",
+    "bench": "vitest bench --run --reporter=verbose"
   },
   "type": "module",
   "version": "0.0.0"

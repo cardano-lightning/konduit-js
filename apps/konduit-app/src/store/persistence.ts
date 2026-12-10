@@ -41,7 +41,7 @@ export async function clearDb(): Promise<void> {
  * If the value is undefined in the DB, the ref is not modified.
  */
 export async function fromDb(label: string): Promise<Json | null> {
-  return get(label) || null;
+  return (await get(label)) ?? null;
 }
 
 /**
@@ -52,7 +52,11 @@ export async function fromDb(label: string): Promise<Json | null> {
  * @param {function (any) : any} with_ - Deserializer. FIXME. : why is this this asymmetric to toDb
  * @returns {Promise<void>} A promise that resolves when the operation is complete.
  */
-export async function fromDbWith(label: string, ref: Ref<any>, with_: (x: any) => any): Promise<void> {
+export async function fromDbWith(
+  label: string,
+  ref: Ref<any>,
+  with_: (x: any) => any,
+): Promise<void> {
   return get(label).then((x) => {
     if (typeof x !== "undefined") {
       ref.value = with_(x);

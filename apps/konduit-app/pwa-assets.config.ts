@@ -8,5 +8,5 @@ export default defineConfig({
     preset: "2023",
   },
   preset,
-  images: [],
+  images: ["public/logo.png"],
 });

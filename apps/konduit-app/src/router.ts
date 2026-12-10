@@ -1,23 +1,33 @@
-import { createRouter, createWebHistory, type RouteLocationNormalized } from "vue-router";
+import {
+  createRouter,
+  createWebHistory,
+  type RouteLocationNormalized,
+} from "vue-router";
 
 import * as store from "./store";
-
-import ChannelDetailsPage from "./views/ChannelDetailsPage.vue";
-import ChannelListPage from "./views/ChannelListPage.vue";
-import ChannelOnChainPage from "./views/ChannelOnChainPage.vue";
-import ChannelOpenEmbeddedWalletTopUpPage from "./views/ChannelOpenEmbeddedWalletTopUpPage.vue";
-import ChannelOpenWalletSelectPage from "./views/ChannelOpenWalletSelectPage.vue";
-import ChannelOpenWithEmbeddedWalletPage from "./views/ChannelOpenWithEmbeddedWalletPage.vue";
-import ChannelPaymentsPage from "./views/ChannelPaymentsPage.vue";
-import CreatePage from "./views/CreatePage.vue";
-import EditCardanoConnectorURLPage from "./views/EditCardanoConnectorURLPage.vue";
-import HomePage from "./views/HomePage.vue";
-import LaunchPage from "./views/LaunchPage.vue";
-import PayPage from "./views/PayPage.vue";
-import SettingsPage from "./views/SettingsPage.vue";
-import WalletPage from "./views/WalletPage.vue";
 import { Channel, ChannelTag } from "@konduit/konduit-consumer/channel";
 import { err, ok } from "neverthrow";
+
+// Views are lazy-loaded so each gets its own chunk.
+
+const ChannelDetailsPage = () => import("./views/ChannelDetailsPage.vue");
+const ChannelListPage = () => import("./views/ChannelListPage.vue");
+const ChannelOnChainPage = () => import("./views/ChannelOnChainPage.vue");
+const ChannelOpenEmbeddedWalletTopUpPage = () =>
+  import("./views/ChannelOpenEmbeddedWalletTopUpPage.vue");
+const ChannelOpenWalletSelectPage = () =>
+  import("./views/ChannelOpenWalletSelectPage.vue");
+const ChannelOpenWithEmbeddedWalletPage = () =>
+  import("./views/ChannelOpenWithEmbeddedWalletPage.vue");
+const ChannelPaymentsPage = () => import("./views/ChannelPaymentsPage.vue");
+const CreatePage = () => import("./views/CreatePage.vue");
+const EditCardanoConnectorURLPage = () =>
+  import("./views/EditCardanoConnectorURLPage.vue");
+const HomePage = () => import("./views/HomePage.vue");
+const LaunchPage = () => import("./views/LaunchPage.vue");
+const PayPage = () => import("./views/PayPage.vue");
+const SettingsPage = () => import("./views/SettingsPage.vue");
+const WalletPage = () => import("./views/WalletPage.vue");
 
 const channelRouteProps = (route: RouteLocationNormalized) => ({
   channel: route.meta.channel as Channel,
@@ -25,24 +35,25 @@ const channelRouteProps = (route: RouteLocationNormalized) => ({
 
 const resolveChannelFromTag = async (to: RouteLocationNormalized) => {
   const urlTag: string | string[] | undefined = to.params.tag;
-  const possibleChannel: Channel | null = typeof urlTag !== "string"
-    ? null
-    : ChannelTag.jsonCodec
-        .deserialise(urlTag)
-        .andThen((channelTag) => {
-          const possibleChannel = store.channels.value.find((c: Channel) =>
-            ChannelTag.ord.areEqual(c.channelTag, channelTag),
+  const possibleChannel: Channel | null =
+    typeof urlTag !== "string"
+      ? null
+      : ChannelTag.jsonCodec
+          .deserialise(urlTag)
+          .andThen((channelTag) => {
+            const possibleChannel = store.channels.value.find((c: Channel) =>
+              ChannelTag.ord.areEqual(c.channelTag, channelTag),
+            );
+            if (!possibleChannel)
+              return err(`No channel found with tag ${urlTag}`);
+            return ok(possibleChannel);
+          })
+          .match(
+            (channel) => channel,
+            (_err) => null,
           );
-          if (!possibleChannel) return err(`No channel found with tag ${urlTag}`);
-          return ok(possibleChannel);
-        })
-        .match(
-          (channel) => channel,
-          (_err) => null,
-        );
 
-  if (possibleChannel === null)
-    return "/channels"; // or { name: 'channels-list' }
+  if (possibleChannel === null) return "/channels"; // or { name: 'channels-list' }
 
   // Attach the fully resolved object — view will receive it directly
   to.meta.channel = possibleChannel;
@@ -56,17 +67,20 @@ const routes = [
     component: ChannelListPage,
     meta: { title: "Channels" },
   },
-  { name: "channel-open-wallet-select",
+  {
+    name: "channel-open-wallet-select",
     path: "/channels/open-channel/wallet-selection",
     component: ChannelOpenWalletSelectPage,
     meta: { title: "Funding Wallet" },
   },
-  { name: "channel-open-embedded-wallet-top-up",
+  {
+    name: "channel-open-embedded-wallet-top-up",
     path: "/channels/open-channel/embedded-wallet/top-up",
     component: ChannelOpenEmbeddedWalletTopUpPage,
     meta: { title: "Embedded wallet" },
   },
-  { name: "channel-open-with-embedded-wallet",
+  {
+    name: "channel-open-with-embedded-wallet",
     path: "/channels/open-channel/embedded-wallet",
     component: ChannelOpenWithEmbeddedWalletPage,
     meta: { title: "Open channel" },
@@ -136,7 +150,7 @@ const routes = [
     path: "/wallet",
     component: WalletPage,
     meta: { title: "Embedded wallet" },
-  }
+  },
 ];
 
 const router = createRouter({
@@ -150,14 +164,18 @@ const router = createRouter({
 router.beforeEach(async (to, _from) => {
   let initResult = await store.init();
   if (initResult.isErr()) {
-    console.error(`Failed to initialize store in router.beforeEach: ${initResult.error}`);
+    console.error(
+      `Failed to initialize store in router.beforeEach: ${initResult.error}`,
+    );
   }
 
   let launchRouteNames = ["launch", "create"];
-  console.log(`Routing to ${to.name as string}, hasWallet: ${store.hasWallet.value}`);
+  console.log(
+    `Routing to ${to.name as string}, hasWallet: ${store.hasWallet.value}`,
+  );
   if (!store.hasWallet.value && !launchRouteNames.includes(to.name as string)) {
-    return { name: "launch" }
+    return { name: "launch" };
   }
-})
+});
 
 export default router;

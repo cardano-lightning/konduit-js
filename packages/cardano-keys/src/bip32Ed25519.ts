@@ -1,11 +1,13 @@
 // BIP32-Ed25519 scalar manipulation.
 // Derivation code ported from @cardano-sdk/crypto (MPL-2.0 license)
 // These perform 256-bit additions with constant-time properties (fixed loops, no branches).
-import sodium from 'libsodium-wrappers-sumo';
-import * as uint8Array from './uint8Array.js';
-import type { Tagged } from 'type-fest';
-import { err, ok, type Result } from 'neverthrow';
-import type { Ed25519ExpandedSecret, Ed25519PublicKey } from './rfc8032.js';
+import { hmac } from "@noble/hashes/hmac.js";
+import { sha256, sha512 } from "@noble/hashes/sha2.js";
+import { backend } from "./backend.js";
+import * as uint8Array from "./uint8Array.js";
+import type { Tagged } from "type-fest";
+import { err, ok, type Result } from "neverthrow";
+import type { Ed25519ExpandedSecret, Ed25519PublicKey } from "./rfc8032.js";
 
 // 32 bytes - the original 32 bytes master secret (before expansion)
 export type Ed25519MasterSecret = Tagged<Uint8Array, "Ed25519MasterSecret">;
@@ -24,9 +26,11 @@ export namespace Ed25519XPrv {
     const kl = raw.subarray(0, 32);
     const isValidScalar =
       (kl[0]! & 0b0000_0111) === 0 && // Lowest 3 bits cleared
-      (kl[31]! & 0b1110_0000) === 0b0100_0000 // highest 3 bits cleared BUT bit 254 == 1
-    ;
-    if (!isValidScalar) return err("Invalid Ed25519-BIP32 scalar: bits do not match required clamping pattern");
+      (kl[31]! & 0b1110_0000) === 0b0100_0000; // highest 3 bits cleared BUT bit 254 == 1
+    if (!isValidScalar)
+      return err(
+        "Invalid Ed25519-BIP32 scalar: bits do not match required clamping pattern",
+      );
     return ok(raw as Ed25519XPrv);
   }
 
@@ -43,29 +47,39 @@ export namespace Ed25519XPrv {
   // key, and A ← [kL]B is the root public key after encoding.
   // Derive c ← H256(0x01||˜k), where H256 is SHA-256, and call
   // it the root chain code
-  export function fromMasterSecret(secret: Ed25519MasterSecret): Result<Ed25519XPrv, string> {
-    const material = sodium.crypto_hash_sha512(secret, "uint8array") as Uint8Array;
-    const isThridHighestBitClear = (material[31]! & 0b0010_0000) == 0
-    if(!isThridHighestBitClear) {
-      return err("Invalid master secret: third highest bit of last byte of kL must be zero");
+  export function fromMasterSecret(
+    secret: Ed25519MasterSecret,
+  ): Result<Ed25519XPrv, string> {
+    const material = sha512(secret);
+    const isThridHighestBitClear = (material[31]! & 0b0010_0000) == 0;
+    if (!isThridHighestBitClear) {
+      return err(
+        "Invalid master secret: third highest bit of last byte of kL must be zero",
+      );
     }
-    material[0]! &= 0b1111_1000;  // Clear lowest 3 bits
+    material[0]! &= 0b1111_1000; // Clear lowest 3 bits
     material[31]! &= 0b0011_1111; // Clear 2 highest bits
     material[31]! |= 0b0100_0000; // Set bit 254
 
-    const chainCode = sodium.crypto_hash_sha256(uint8Array.concat([new Uint8Array([0x01]), secret]), "uint8array") as Uint8Array;
+    const chainCode = sha256(
+      uint8Array.concat([new Uint8Array([0x01]), secret]),
+    );
     return fromBytes(uint8Array.concat([material, chainCode]));
   }
 }
 
 // RFC8032 expanded secret is scalar and nonce prefix.
-export const extractExpandedSecret = (xprv: Ed25519XPrv): Ed25519ExpandedSecret => xprv.subarray(0, 64) as Ed25519ExpandedSecret;
+export const extractExpandedSecret = (
+  xprv: Ed25519XPrv,
+): Ed25519ExpandedSecret => xprv.subarray(0, 64) as Ed25519ExpandedSecret;
 
 // 32 bytes
 export type ChainCode = Tagged<Uint8Array, "ChainCode">;
 export namespace ChainCode {
-  export const fromXPrv = (key: Ed25519XPrv): ChainCode => key.subarray(-32) as ChainCode;
-  export const fromXPub = (key: Ed25519XPub): ChainCode => key.subarray(-32) as ChainCode;
+  export const fromXPrv = (key: Ed25519XPrv): ChainCode =>
+    key.subarray(-32) as ChainCode;
+  export const fromXPub = (key: Ed25519XPub): ChainCode =>
+    key.subarray(-32) as ChainCode;
 }
 
 // 64 bytes - two 32 bytes parts:
@@ -73,11 +87,63 @@ export namespace ChainCode {
 // cc - chain code used for derivation
 export type Ed25519XPub = Tagged<Uint8Array, "Ed25519XPub">;
 
-export const extractEd25519PublicKey = (xpub: Ed25519PublicKey) => xpub.subarray(0, 32) as Ed25519PublicKey;
+export const extractEd25519PublicKey = (xpub: Ed25519PublicKey) =>
+  xpub.subarray(0, 32) as Ed25519PublicKey;
 
 export const HARDENING_OFFSET = 0x80000000;
 
-export type SmallInt = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50;
+export type SmallInt =
+  | 0
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+  | 6
+  | 7
+  | 8
+  | 9
+  | 10
+  | 11
+  | 12
+  | 13
+  | 14
+  | 15
+  | 16
+  | 17
+  | 18
+  | 19
+  | 20
+  | 21
+  | 22
+  | 23
+  | 24
+  | 25
+  | 26
+  | 27
+  | 28
+  | 29
+  | 30
+  | 31
+  | 32
+  | 33
+  | 34
+  | 35
+  | 36
+  | 37
+  | 38
+  | 39
+  | 40
+  | 41
+  | 42
+  | 43
+  | 44
+  | 45
+  | 46
+  | 47
+  | 48
+  | 49
+  | 50;
 
 export type HardenedIdx = Tagged<number, "HardenedIdx">;
 
@@ -89,12 +155,12 @@ export namespace HardenedIdx {
     if (!Number.isInteger(n) || n < 0) {
       return err("Index must be integer ≥ 0");
     }
-    if (n > 2**31 - 1) {
+    if (n > 2 ** 31 - 1) {
       return err("Index too large to harden");
     }
     return ok((n + HARDENING_OFFSET) as HardenedIdx);
   };
-};
+}
 
 /* number in [0, 2^31 - 1] */
 export type NonHardenedIdx = Tagged<number, "NonHardenedIdx">;
@@ -102,7 +168,7 @@ export type NonHardenedIdx = Tagged<number, "NonHardenedIdx">;
 export namespace NonHardenedIdx {
   export const fromSmallInt = (n: SmallInt): NonHardenedIdx => {
     return n as NonHardenedIdx;
-  }
+  };
   export const fromNumber = (n: number): Result<NonHardenedIdx, string> => {
     if (!Number.isInteger(n) || n < 0) {
       return err("Index must be integer 0 ≤ n < 2³¹");
@@ -111,7 +177,7 @@ export namespace NonHardenedIdx {
       return err("Index too large to be non-hardened");
     }
     return ok(n as NonHardenedIdx);
-  }
+  };
 }
 
 export type DerivationIdx = NonHardenedIdx | HardenedIdx;
@@ -182,7 +248,7 @@ const deriveHardened = (
   index: number,
   scalar: Uint8Array,
   iv: Uint8Array,
-  chainCode: Uint8Array
+  chainCode: Uint8Array,
 ): { zMac: Uint8Array; ccMac: Uint8Array } => {
   const data = new Uint8Array(1 + 64 + 4).fill(0);
   uint8Array.writeUInt32LE(data, index, 1 + 64);
@@ -190,9 +256,9 @@ const deriveHardened = (
   data.set(iv, 1 + 32);
 
   data[0] = 0x00;
-  const zMac = sodium.crypto_auth_hmacsha512(data, chainCode, "uint8array") as Uint8Array;
+  const zMac = hmac(sha512, chainCode, data);
   data[0] = 0x01;
-  const ccMac = sodium.crypto_auth_hmacsha512(data, chainCode, "uint8array") as Uint8Array;
+  const ccMac = hmac(sha512, chainCode, data);
 
   return { ccMac, zMac };
 };
@@ -204,17 +270,21 @@ const deriveHardened = (
  * @param scalar Ed25519 curve scalar.
  * @param chainCode The chain code.
  */
-const deriveSoft = (index: number, scalar: Uint8Array, chainCode: Uint8Array): { zMac: Uint8Array; ccMac: Uint8Array } => {
+const deriveSoft = (
+  index: number,
+  scalar: Uint8Array,
+  chainCode: Uint8Array,
+): { zMac: Uint8Array; ccMac: Uint8Array } => {
   const data = new Uint8Array(1 + 32 + 4).fill(0);
   uint8Array.writeUInt32LE(data, index, 1 + 32);
 
-  const vk = sodium.crypto_scalarmult_ed25519_base_noclamp(scalar, "uint8array") as Uint8Array;
+  const vk = backend().scalarMultBase(scalar);
   data.set(vk, 1);
   data[0] = 0x02;
 
-  const zMac = sodium.crypto_auth_hmacsha512(data, chainCode, "uint8array") as Uint8Array;
+  const zMac = hmac(sha512, chainCode, data);
   data[0] = 0x03;
-  const ccMac = sodium.crypto_auth_hmacsha512(data, chainCode, "uint8array") as Uint8Array;
+  const ccMac = hmac(sha512, chainCode, data);
 
   return { ccMac, zMac };
 };
@@ -226,7 +296,7 @@ const deriveSoft = (index: number, scalar: Uint8Array, chainCode: Uint8Array): {
  */
 const pointOfTrunc28Mul8 = (sk: Uint8Array) => {
   const scalar = add28Mul8(new Uint8Array(32).fill(0), sk);
-  return sodium.crypto_scalarmult_ed25519_base_noclamp(scalar, "uint8array") as Uint8Array;
+  return backend().scalarMultBase(scalar);
 };
 
 /**
@@ -258,7 +328,9 @@ export const derivePrivate = (key: Ed25519XPrv, index: number): Ed25519XPrv => {
   const kr = key.subarray(32, 64);
   const cc = key.subarray(64, 96);
 
-  const { ccMac, zMac } = isHardened(index) ? deriveHardened(index, kl, kr, cc) : deriveSoft(index, kl, cc);
+  const { ccMac, zMac } = isHardened(index)
+    ? deriveHardened(index, kl, kr, cc)
+    : deriveSoft(index, kl, cc);
 
   const chainCode = ccMac.slice(32, 64);
   const zl = zMac.slice(0, 32);
@@ -279,7 +351,10 @@ export const derivePrivate = (key: Ed25519XPrv, index: number): Ed25519XPrv => {
  * @param index The derivation index.
  * @returns The child BIP32 key.
  */
-export const derivePublic = (key: Ed25519XPub, index: NonHardenedIdx): Ed25519XPub => {
+export const derivePublic = (
+  key: Ed25519XPub,
+  index: NonHardenedIdx,
+): Ed25519XPub => {
   const pk = key.subarray(0, 32);
   const cc = key.subarray(32, 64);
 
@@ -288,9 +363,9 @@ export const derivePublic = (key: Ed25519XPub, index: NonHardenedIdx): Ed25519XP
 
   data.set(pk, 1);
   data[0] = 0x02;
-  const z = sodium.crypto_auth_hmacsha512(data, cc, "uint8array") as Uint8Array;
+  const z = hmac(sha512, cc, data);
   data[0] = 0x03;
-  const c = sodium.crypto_auth_hmacsha512(data, cc, "uint8array") as Uint8Array;
+  const c = hmac(sha512, cc, data);
 
   const chainCode = c.slice(32, 64);
 
@@ -299,8 +374,7 @@ export const derivePublic = (key: Ed25519XPub, index: NonHardenedIdx): Ed25519XP
   const p = pointOfTrunc28Mul8(zl);
 
   return uint8Array.concat([
-    sodium.crypto_core_ed25519_add(p, pk, "uint8array") as Uint8Array,
-    chainCode
+    backend().pointAdd(p, pk),
+    chainCode,
   ]) as Ed25519XPub;
 };
-

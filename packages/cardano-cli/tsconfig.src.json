@@ -11,5 +11,13 @@
     "rootDir": "./src"
   },
   "extends": "./tsconfig.json",
-  "include": ["src/**/*"]
+  "include": ["src/**/*"],
+  "references": [
+    {
+      "path": "../codec/tsconfig.src.json"
+    },
+    {
+      "path": "../konduit-consumer/tsconfig.src.json"
+    }
+  ]
 }

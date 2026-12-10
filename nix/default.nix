@@ -4,10 +4,7 @@
   stdenv,
   yarn-berry_4,
   nodejs,
-  fd,
-  jq,
-}:
-let
+}: let
   yarn-berry = yarn-berry_4;
 in
   stdenv.mkDerivation (finalAttrs: {
@@ -41,14 +38,11 @@ in
       # If the above command fails because of some missing hashes you should update the missing-hashes.json file:
       # * `$ yarn-berry-fetcher missing-hashes yarn.lock > ./nix/missing-hashes.json`
       # * Then re-run the prefetch command.
-      hash = "sha256-FAQG4HnvuzUHapj8OoGGgpnJ1wNgU+avb0qdGDKCiC0=";
-
+      hash = "sha256-V1IyLoxuInc9HgmgbM4crJRRD8xNI8AT7+JS1vwNg6k=";
     };
 
     nativeBuildInputs = [
       # Needed for executing package.json scripts
-      fd
-      jq
       nodejs
       yarn-berry.yarnBerryConfigHook
     ];
@@ -58,19 +52,10 @@ in
     ];
 
     buildPhase = ''
-      # Remove test tsconfig references from all tsconfig*.json
-      fd '^tsconfig.*\.json$' . -0 | xargs -0 -I{} \
-        sh -c '
-          tmp=$(mktemp)
-          # Drop any "references" entries whose "path" contains "test"
-          jq "if has(\"references\") then
-                 .references |= map(select(.path | contains(\"test\") | not))
-              else . end" "$1" > "$tmp" && mv "$tmp" "$1"
-        ' sh {}
-
-      # yarn exec node packages/cardano-keys/scripts/extract-readme-example.js 
       cp apps/konduit-app/.env.preprod .env.preprod
-      yarn exec vue-tsc --build
+      # Type-check and emit only the app and the packages it references
+      # (their tsconfig.src.json), so test projects are not part of the build.
+      yarn exec vue-tsc --build apps/konduit-app
       yarn exec vite build apps/konduit-app --mode preprod
     '';
 

@@ -11,14 +11,15 @@
     "plugins": [{ "name": "@vue/typescript-plugin" }],
     "strict": true,
     "tsBuildInfoFile": "./tsconfig.app.tsbuildinfo",
-    "types": ["vite/client", "vite-plugin-pwa/client" ]
+    "types": ["vite/client", "vite-plugin-pwa/client"]
   },
   "extends": "@vue/tsconfig/tsconfig.dom.json",
   "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue"],
   "references": [
-    { "path": "../../packages/bln" },
-    { "path": "../../packages/codec" },
-    { "path": "../../packages/currency-format" },
-    { "path": "../../packages/konduit-consumer" }
+    { "path": "../../packages/bln/tsconfig.src.json" },
+    { "path": "../../packages/cardano-keys/tsconfig.src.json" },
+    { "path": "../../packages/codec/tsconfig.src.json" },
+    { "path": "../../packages/currency-format/tsconfig.src.json" },
+    { "path": "../../packages/konduit-consumer/tsconfig.src.json" }
   ]
 }

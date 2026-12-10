@@ -1,9 +1,11 @@
-import sodium from 'libsodium-wrappers-sumo';
-import * as uint8Array from './uint8Array.js';
+import { sha512 } from "@noble/hashes/sha2.js";
+import { randomBytes } from "@noble/hashes/utils.js";
+import { backend } from "./backend.js";
+import * as uint8Array from "./uint8Array.js";
 import type { Tagged } from "type-fest";
 import type { Mnemonic } from "./bip39.js";
 import * as bip39 from "./bip39.js";
-import { err, ok, Result } from 'neverthrow';
+import { err, ok, Result } from "neverthrow";
 
 // RFC 8032 calls a private key the 32 bytes used to derive
 // the secret scalar (kl) and the 32 bytes used as "nonce prefix" (kr).
@@ -11,17 +13,18 @@ export type Ed25519Secret = Tagged<Uint8Array, "Ed25519Secret">;
 
 export namespace Ed25519Secret {
   export const LENGTH = 32;
-  export const fromBytes = (bytes: Uint8Array): Result<Ed25519Secret, string> => {
+  export const fromBytes = (
+    bytes: Uint8Array,
+  ): Result<Ed25519Secret, string> => {
     if (bytes.length !== LENGTH) {
       return err("Invalid secret length, expected ${LENGTH} bytes");
     }
     return ok(bytes as Ed25519Secret);
-  }
+  };
 
   export const fromRandomBytes = (): Ed25519Secret => {
-    const randomBytes = sodium.randombytes_buf(32) as Uint8Array;
-    return randomBytes as Ed25519Secret;
-  }
+    return randomBytes(32) as Ed25519Secret;
+  };
 }
 
 // 64 bytes - two 32 bytes parts:
@@ -33,14 +36,17 @@ export namespace Ed25519Secret {
 export type Ed25519ExpandedSecret = Tagged<Uint8Array, "Ed25519ExpandedSecret">;
 export namespace Ed25519ExpandedSecret {
   export const LENGTH = 64;
-  export function fromBytes(raw: Uint8Array): Result<Ed25519ExpandedSecret, string> {
-    if (raw.length !== LENGTH) return err(`Invalid expanded secret length, expected ${LENGTH} bytes`);
+  export function fromBytes(
+    raw: Uint8Array,
+  ): Result<Ed25519ExpandedSecret, string> {
+    if (raw.length !== LENGTH)
+      return err(`Invalid expanded secret length, expected ${LENGTH} bytes`);
     const kl = raw.subarray(0, 32);
     const isValidScalar =
       (kl[0]! & 0b0000_0111) === 0 && // Lowest 3 bits cleared
-      (kl[31]! & 0b1100_0000) === 0b0100_0000 // highest 2 bits cleared BUT bit 254 == 1
-    ;
-    if (!isValidScalar) return err("Invalid scalar: bits do not match required clamping pattern");
+      (kl[31]! & 0b1100_0000) === 0b0100_0000; // highest 2 bits cleared BUT bit 254 == 1
+    if (!isValidScalar)
+      return err("Invalid scalar: bits do not match required clamping pattern");
     return ok(raw as Ed25519ExpandedSecret);
   }
   // RFC 8032 example:
@@ -55,14 +61,14 @@ export namespace Ed25519ExpandedSecret {
   //     return (a, h[32:])
   //  ```
   export const fromSecret = (secret: Ed25519Secret): Ed25519ExpandedSecret => {
-    const material = sodium.crypto_hash_sha512(secret, "uint8array") as Uint8Array;
+    const material = sha512(secret);
 
-    material[0]! &= 0b1111_1000;  // Clear lowest 3 bits
+    material[0]! &= 0b1111_1000; // Clear lowest 3 bits
     material[31]! &= 0b0011_1111; // Clear 2 highest bits
     material[31]! |= 0b0100_0000; // Set bit 254
 
     return material as Ed25519ExpandedSecret;
-  }
+  };
 }
 // Handy shortcut
 const expandSecret = Ed25519ExpandedSecret.fromSecret;
@@ -71,16 +77,22 @@ const expandSecret = Ed25519ExpandedSecret.fromSecret;
 export type Ed25519SecretScalar = Tagged<Uint8Array, "Ed25519SecretScalar">;
 export namespace Ed25519SecretScalar {
   export const LENGTH = 32;
-  export const fromExpandedSecret = (expanded: Ed25519ExpandedSecret): Ed25519SecretScalar => expanded.subarray(0, LENGTH) as Ed25519SecretScalar;
-  export const fromSecret = (secret: Ed25519Secret): Ed25519SecretScalar => fromExpandedSecret(expandSecret(secret));
+  export const fromExpandedSecret = (
+    expanded: Ed25519ExpandedSecret,
+  ): Ed25519SecretScalar => expanded.subarray(0, LENGTH) as Ed25519SecretScalar;
+  export const fromSecret = (secret: Ed25519Secret): Ed25519SecretScalar =>
+    fromExpandedSecret(expandSecret(secret));
 }
 
 // kr part described above
 export type Ed25519NoncePrefix = Tagged<Uint8Array, "Ed25519NoncePrefix">;
 export namespace Ed25519NoncePrefix {
   export const LENGTH = 32;
-  export const fromExpandedSecret = (expanded: Ed25519ExpandedSecret): Ed25519NoncePrefix => expanded.subarray(32, 64) as Ed25519NoncePrefix;
-  export const fromSecret = (secret: Ed25519Secret): Ed25519NoncePrefix => fromExpandedSecret(expandSecret(secret));
+  export const fromExpandedSecret = (
+    expanded: Ed25519ExpandedSecret,
+  ): Ed25519NoncePrefix => expanded.subarray(32, 64) as Ed25519NoncePrefix;
+  export const fromSecret = (secret: Ed25519Secret): Ed25519NoncePrefix =>
+    fromExpandedSecret(expandSecret(secret));
 }
 
 export type Ed25519Signature = Tagged<Uint8Array, "Ed25519Signature">;
@@ -101,54 +113,62 @@ export type Ed25519Signature = Tagged<Uint8Array, "Ed25519Signature">;
 //
 // We split the procedure into two functions so the core signing part
 // can be used by different key derivation schemes (e.g. CIP-1852).
-export const signWithExpanded = (expanded: Ed25519ExpandedSecret, message: Uint8Array): Ed25519Signature => {
+export const signWithExpanded = (
+  expanded: Ed25519ExpandedSecret,
+  message: Uint8Array,
+): Ed25519Signature => {
   const scalar = Ed25519SecretScalar.fromExpandedSecret(expanded);
   const noncePrefix = Ed25519NoncePrefix.fromExpandedSecret(expanded);
-  const publicKey = sodium.crypto_scalarmult_ed25519_base_noclamp(scalar, "uint8array") as Uint8Array;
+  const curve = backend();
+  const publicKey = curve.scalarMultBase(scalar);
   // Deteriministic randomness:
   // * Never sign two different messages with the same `r` value.
   // * The `r` value should be also unpredictable hence `noncePrefix` (aka `iv`) part of the private key.
-  const r = sodium.crypto_core_ed25519_scalar_reduce(
-    sodium.crypto_hash_sha512(uint8Array.concat([noncePrefix, message]), "uint8array") as Uint8Array,
-    "uint8array"
-  ) as Uint8Array;
+  const r = curve.scalarReduce(
+    sha512(uint8Array.concat([noncePrefix, message])),
+  );
 
   // R = r * G
-  const R = sodium.crypto_scalarmult_ed25519_base_noclamp(r, "uint8array") as Uint8Array;
+  const R = curve.scalarMultBase(r);
   // hram = H(R || A || M)
-  let hram = sodium.crypto_core_ed25519_scalar_reduce(
-    sodium.crypto_hash_sha512(uint8Array.concat([R, publicKey, message]), "uint8array") as Uint8Array,
-    "uint8array"
-  ) as Uint8Array;
+  const hram = curve.scalarReduce(
+    sha512(uint8Array.concat([R, publicKey, message])),
+  );
   // sig = (R, s)
   return uint8Array.concat([
     R,
     // s = (r + hram * a) mod L
-    sodium.crypto_core_ed25519_scalar_add(
-      sodium.crypto_core_ed25519_scalar_mul(hram, scalar, "uint8array") as Uint8Array,
-      r,
-      "uint8array"
-    ) as Uint8Array
+    curve.scalarAdd(curve.scalarMul(hram, scalar), r),
   ]) as Ed25519Signature;
 };
 
-export const sign = (message: Uint8Array, secret: Ed25519Secret): Ed25519Signature => {
+export const sign = (
+  message: Uint8Array,
+  secret: Ed25519Secret,
+): Ed25519Signature => {
   const expanded = expandSecret(secret);
   return signWithExpanded(expanded, message);
-}
+};
 
 // 32 bytes public key (a * G)
 export type Ed25519PublicKey = Tagged<Uint8Array, "Ed25519PublicKey">;
 export namespace Ed25519PublicKey {
   export const LENGTH = 32;
-  export const fromExpandedSecret = (expanded: Ed25519ExpandedSecret): Ed25519PublicKey => {
+  export const fromExpandedSecret = (
+    expanded: Ed25519ExpandedSecret,
+  ): Ed25519PublicKey => {
     const scalar = Ed25519SecretScalar.fromExpandedSecret(expanded);
-    return sodium.crypto_scalarmult_ed25519_base_noclamp(scalar, "uint8array") as Ed25519PublicKey;
-  }
-  export const fromSecret = (secret: Ed25519Secret): Ed25519PublicKey => fromExpandedSecret(expandSecret(secret));
+    return backend().scalarMultBase(scalar) as Ed25519PublicKey;
+  };
+  export const fromSecret = (secret: Ed25519Secret): Ed25519PublicKey =>
+    fromExpandedSecret(expandSecret(secret));
 }
 
-export const verify = (message: Uint8Array, signature: Ed25519Signature, publicKey: Ed25519PublicKey): boolean => {
+export const verify = (
+  message: Uint8Array,
+  signature: Ed25519Signature,
+  publicKey: Ed25519PublicKey,
+): boolean => {
   // sig = (R, s)
   // hram = Hash(R || A || M)
   // Given
@@ -158,15 +178,17 @@ export const verify = (message: Uint8Array, signature: Ed25519Signature, publicK
   //
   // Note: detached here means that signature is not concatenated with the
   // message, so we need to pass it separately.
-  return sodium.crypto_sign_verify_detached(signature, message, publicKey);
-}
+  return backend().verify(signature, message, publicKey);
+};
 
 export const unsafeUnwrap = <T, E>(res: Result<T, E>): T => {
   return res.match(
     (val) => val,
-    (err) => { throw new Error(`Unexpected error: ${err}`); }
+    (err) => {
+      throw new Error(`Unexpected error: ${err}`);
+    },
   );
-}
+};
 
 export class Ed25519PrivateKey {
   static readonly LENGTH = 32;
@@ -190,7 +212,7 @@ export class Ed25519PrivateKey {
   toSigningKey = (): Ed25519SigningKey => {
     const expanded = Ed25519ExpandedSecret.fromSecret(this.secret);
     return new Ed25519SigningKey(expanded);
-  }
+  };
 }
 
 export class Ed25519SigningKey {
@@ -208,7 +230,7 @@ export class Ed25519SigningKey {
   toVerificationKey = (): Ed25519VerificationKey => {
     const pubKey = Ed25519PublicKey.fromExpandedSecret(this.key);
     return new Ed25519VerificationKey(pubKey);
-  }
+  };
 }
 
 export class Ed25519VerificationKey {
@@ -220,7 +242,6 @@ export class Ed25519VerificationKey {
   }
 
   verify(message: Uint8Array, signature: Ed25519Signature): boolean {
-    return sodium.crypto_sign_verify_detached(signature, message, this.key);
+    return verify(message, signature, this.key);
   }
 }
-

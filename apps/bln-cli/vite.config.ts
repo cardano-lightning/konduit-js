@@ -1,9 +1,7 @@
 import { defineConfig } from "vite";
-import tsconfigPaths from "vite-tsconfig-paths";
 import { builtinModules } from "node:module";
 
 export default defineConfig({
-  plugins: [tsconfigPaths()],
   build: {
     lib: {
       entry: "src/index.ts",
@@ -12,7 +10,7 @@ export default defineConfig({
     },
     outDir: "dist",
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       external: [
         // Node.js built-in modules must be externalized
         ...builtinModules,

@@ -23,6 +23,7 @@
     { "path": "./packages/cardano-cli" },
     { "path": "./packages/cardano-keys" },
     { "path": "./packages/codec" },
+    { "path": "./packages/crypto" },
     { "path": "./packages/currency-format" },
     { "path": "./packages/konduit-consumer" },
     { "path": "./apps/bln-cli" },

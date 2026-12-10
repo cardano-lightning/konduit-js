@@ -1,19 +1,20 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import { resolve } from "path";
 import dts from "vite-plugin-dts";
 import wasm from "vite-plugin-wasm";
-import topLevelAwait from "vite-plugin-top-level-await";
 
 export default defineConfig({
   build: {
     target: "esnext",
     lib: {
-      entry: resolve(__dirname, "src/index.ts"),
+      entry: resolve(import.meta.dirname, "src/index.ts"),
       name: "konduit-consumer",
-      formats: ["es", "umd"],
+      // ES only: UMD cannot express the top-level await used to init the wasm.
+      formats: ["es"],
       fileName: (format) => `index.${format}.js`,
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: [],
       output: {
         globals: {},
@@ -22,9 +23,8 @@ export default defineConfig({
     outDir: "dist",
     cssCodeSplit: false,
   },
-  plugins: [
-    dts(),
-    wasm(),
-    topLevelAwait(),
-  ],
+  plugins: [dts(), wasm()],
+  test: {
+    setupFiles: ["./test/setup.ts"],
+  },
 });
