@@ -3,8 +3,9 @@ name: CI
 # Independent jobs, so nothing slow stands between a push to `dev` and the
 # live site:
 #
-# - `build-pages` -> `deploy` (pushes to `dev` only): install, build the
-#   GitHub Pages variant, deploy. No checks on this path; speed comes first.
+# - `build-pages` -> `deploy` (pushes to `dev` only): install, compile and
+#   type check (`vue-tsc --build`), build the GitHub Pages variant, deploy.
+#   Nothing else stands in the way.
 # - `test`: type check, both production builds, Playwright smoke test. Runs on
 #   every PR and push, alongside the deploy; a red `test` on `dev` means what
 #   just went live is broken.
@@ -38,12 +39,19 @@ jobs:
 
       - uses: ./.github/actions/setup-js
 
+      # Compiles the workspace packages to their dist/ (which the app
+      # imports) and type checks the app.
+      - name: Type check
+        run: yarn vue-tsc --build apps/konduit-app
+
       - name: Build (base /konduit-js/)
-        run: yarn build:pages
+        run: yarn vite build apps/konduit-app --mode preprod
+        env:
+          KONDUIT_APP_BASE: /konduit-js/
 
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: apps/konduit-app/dist-pages
+          path: apps/konduit-app/dist
 
   deploy:
     name: Deploy to GitHub Pages
@@ -74,14 +82,19 @@ jobs:
 
       - uses: ./.github/actions/setup-js
 
+      # Also compiles the workspace packages to their dist/, which the app
+      # imports.
       - name: Type check
         run: yarn vue-tsc --build
 
       - name: Build (base /)
-        run: yarn build:app
+        run: yarn vite build apps/konduit-app --mode preprod
 
+      # Into dist-pages/, where the e2e `pages` project expects it.
       - name: Build for GitHub Pages (base /konduit-js/)
-        run: yarn build:pages
+        run: yarn vite build apps/konduit-app --mode preprod --outDir dist-pages
+        env:
+          KONDUIT_APP_BASE: /konduit-js/
 
       # Locally the browsers come from nixpkgs; here Playwright downloads the
       # build that matches the pinned @playwright/test.

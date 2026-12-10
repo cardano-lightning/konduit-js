@@ -1,14 +1,39 @@
 import { VitePWA } from "vite-plugin-pwa";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
 import wasm from "vite-plugin-wasm";
+
+// Static hosts without rewrites (GitHub Pages) answer unknown paths with
+// 404.html. Emitting a copy of the final index.html under that name lets a
+// fresh load of a deep link (e.g. /konduit-js/wallet) boot the app, whose
+// router then takes over. Hosts with an SPA fallback (nginx, `vite preview`)
+// never serve it.
+const spaFallback404: Plugin = {
+  name: "konduit:spa-fallback-404",
+  apply: "build",
+  enforce: "post",
+  generateBundle: {
+    order: "post",
+    handler(_options, bundle) {
+      const index = bundle["index.html"];
+      if (index?.type !== "asset") {
+        this.error("index.html is missing from the bundle");
+      }
+      this.emitFile({
+        type: "asset",
+        fileName: "404.html",
+        source: index.source,
+      });
+    },
+  },
+};
 
 // https://vite.dev/config/
 export default defineConfig({
   // Public path the app is served from. Defaults to "/" (dev server, `vite
-  // preview`, the NixOS/nginx deployment). The GitHub Pages build sets
-  // KONDUIT_APP_BASE=/konduit-js/. Asset URLs, the router, the PWA manifest
-  // (start_url, scope) and the service worker all follow it.
+  // preview`, the NixOS/nginx deployment). CI sets it for the GitHub Pages
+  // build: KONDUIT_APP_BASE=/konduit-js/. Asset URLs, the router, the PWA
+  // manifest (start_url, scope) and the service worker all follow it.
   base: process.env.KONDUIT_APP_BASE || "/",
   resolve: {
     alias: [
@@ -54,6 +79,7 @@ export default defineConfig({
   plugins: [
     vue(),
     wasm(),
+    spaFallback404,
     VitePWA({
       registerType: "prompt",
       injectRegister: false,
@@ -70,6 +96,9 @@ export default defineConfig({
 
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,wasm}"],
+        // Only for hosts without rewrites; the worker's navigateFallback
+        // already serves index.html for every in-scope navigation.
+        globIgnores: ["404.html"],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

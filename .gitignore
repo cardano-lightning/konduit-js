@@ -29,3 +29,6 @@ dev-dist
 *.sw?
 .direnv/
 .env
+
+# Local notes (proposals, prompts); not tracked
+notes/

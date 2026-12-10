@@ -7,9 +7,7 @@
   ],
   "scripts": {
     "build": "vue-tsc --build && vite build apps/konduit-app",
-    "build:app": "vue-tsc --build apps/konduit-app && vite build apps/konduit-app --mode preprod",
-    "build:pages": "KONDUIT_APP_BASE=/konduit-js/ vite build apps/konduit-app --mode preprod --outDir dist-pages && cp apps/konduit-app/dist-pages/index.html apps/konduit-app/dist-pages/404.html",
-    "test:smoke": "yarn build:app && yarn build:pages && yarn workspace konduit-app test:e2e"
+    "test:smoke": "vue-tsc --build apps/konduit-app && vite build apps/konduit-app --mode preprod && KONDUIT_APP_BASE=/konduit-js/ vite build apps/konduit-app --mode preprod --outDir dist-pages && yarn workspace konduit-app test:e2e"
   },
   "devDependencies": {
     "@vtsls/language-server": "^0.2.9",

@@ -2,9 +2,10 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 
 // Smoke tests against production builds (see
-// notes/proposals/playwright-smoke-tests.md). Build first, from the repo root:
-//   yarn build:app && yarn build:pages
-// or just `yarn test:smoke`, which builds and runs everything.
+// notes/proposals/playwright-smoke-tests.md). Expects two builds of the app:
+// dist/ (base /) and dist-pages/ (base /konduit-js/). From the repo root,
+// `yarn test:smoke` makes both and runs the suite; CI builds them itself (see
+// .github/workflows/ci.yml).
 //
 // Browsers come from nixpkgs via PLAYWRIGHT_BROWSERS_PATH (nix develop).
 
