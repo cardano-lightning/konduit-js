@@ -1,7 +1,7 @@
-import _JSONBig from 'json-bigint';
-import type { Tagged } from 'type-fest';
-import { err, ok, type Result } from 'neverthrow';
-import { stringifyThrowable, unsafeUnwrap } from './neverthrow.js';
+import _JSONBig from "json-bigint";
+import type { Tagged } from "type-fest";
+import { err, ok, type Result } from "neverthrow";
+import { stringifyThrowable, unsafeUnwrap } from "./neverthrow.js";
 
 const JSONBig = _JSONBig({ useNativeBigInt: true, alwaysParseAsBig: false });
 
@@ -12,7 +12,7 @@ export type Json = JsonPrimitive | JsonObject | JsonArray;
 
 export const parse = (text: string): Result<Json, string> => {
   return stringifyThrowable(() => JSONBig.parse(text), "Invalid JSON format");
-}
+};
 
 export namespace Json {
   export const fromString = (text: string): Result<Json, string> => parse(text);
@@ -72,15 +72,16 @@ export namespace Json {
 // Useful for back and forth conversions, debugging etc.
 export type JsonString = Tagged<string, "JsonString">;
 
-export const unstringify = (jsonStr: JsonString) => unsafeUnwrap(parse(jsonStr));
+export const unstringify = (jsonStr: JsonString) =>
+  unsafeUnwrap(parse(jsonStr));
 
 export const stringify = (
   json: Json,
   replacer?: (this: any, key: string, value: any) => any,
-  space?: string | number
+  space?: string | number,
 ): JsonString => {
   return JSONBig.stringify(json, replacer, space) as JsonString;
-}
+};
 
 export type JsonMacher<T> = {
   onArray: (value: Json[]) => T;
@@ -114,45 +115,74 @@ export const matchJson = <T>(json: Json, matcher: JsonMacher<T>): T => {
       // Should never happen if Json value was correctly constructed
       throw new Error(`Unsupported JSON type: ${typeof json}`);
   }
-}
+};
 
-const onType = <T>(typeCheck: (json: Json) => boolean, def: T | ((json: Json) => T), handle: ((value: any) => T)) => (json: Json): T => {
-  if (typeCheck(json)) {
-    return handle(json);
-  }
-  if (typeof def === "function") {
-    return (def as (json: Json) => T)(json);
-  }
-  return def;
-}
+const onType =
+  <T>(
+    typeCheck: (json: Json) => boolean,
+    def: T | ((json: Json) => T),
+    handle: (value: any) => T,
+  ) =>
+  (json: Json): T => {
+    if (typeCheck(json)) {
+      return handle(json);
+    }
+    if (typeof def === "function") {
+      return (def as (json: Json) => T)(json);
+    }
+    return def;
+  };
 
-export const onNumber = <T>(def: T | ((json: Json) => T)) => (handle: ((value: number) => T)) =>
-  onType((j) => typeof j === "number", def, handle);
+export const onNumber =
+  <T>(def: T | ((json: Json) => T)) =>
+  (handle: (value: number) => T) =>
+    onType((j) => typeof j === "number", def, handle);
 
-export const onBigInt = <T>(def: T | ((json: Json) => T)) => (handle: ((value: bigint) => T)) =>
-  onType((j) => typeof j === "bigint", def, handle);
+export const onBigInt =
+  <T>(def: T | ((json: Json) => T)) =>
+  (handle: (value: bigint) => T) =>
+    onType((j) => typeof j === "bigint", def, handle);
 
-export const onString = <T>(def: T | ((json: Json) => T)) => (handle: ((value: string) => T)) =>
-  onType((j) => typeof j === "string", def, handle);
+export const onString =
+  <T>(def: T | ((json: Json) => T)) =>
+  (handle: (value: string) => T) =>
+    onType((j) => typeof j === "string", def, handle);
 
-export const onBoolean = <T>(def: T | ((json: Json) => T)) => (handle: ((value: boolean) => T)) =>
-  onType((j) => typeof j === "boolean", def, handle);
+export const onBoolean =
+  <T>(def: T | ((json: Json) => T)) =>
+  (handle: (value: boolean) => T) =>
+    onType((j) => typeof j === "boolean", def, handle);
 
-export const onArray = <T>(def: T | ((json: Json) => T)) => (handle: ((value: Json[]) => T)) =>
-  onType((j) => typeof j === "object" && j !== null && Array.isArray(j), def, handle);
+export const onArray =
+  <T>(def: T | ((json: Json) => T)) =>
+  (handle: (value: Json[]) => T) =>
+    onType(
+      (j) => typeof j === "object" && j !== null && Array.isArray(j),
+      def,
+      handle,
+    );
 
-export const onObject = <T>(def: T | ((json: Json) => T)) => (handle: ((value: { [key: string]: Json }) => T)) =>
-  onType((j) => typeof j === "object" && j !== null && !Array.isArray(j), def, handle);
+export const onObject =
+  <T>(def: T | ((json: Json) => T)) =>
+  (handle: (value: { [key: string]: Json }) => T) =>
+    onType(
+      (j) => typeof j === "object" && j !== null && !Array.isArray(j),
+      def,
+      handle,
+    );
 
-export const onNull = <T>(def: T | ((json: Json) => T)) => (handle: (() => T)) => (json: Json): T => {
-  if (json === null) {
-    return handle();
-  }
-  if (typeof def === "function") {
-    return (def as (json: Json) => T)(json);
-  }
-  return def;
-}
+export const onNull =
+  <T>(def: T | ((json: Json) => T)) =>
+  (handle: () => T) =>
+  (json: Json): T => {
+    if (json === null) {
+      return handle();
+    }
+    if (typeof def === "function") {
+      return (def as (json: Json) => T)(json);
+    }
+    return def;
+  };
 
 export const nullJson = null! as Json;
 
@@ -162,7 +192,7 @@ export const toJson = (data: any): Result<Json, string> => {
   } else {
     return err("Data is not valid JSON");
   }
-}
+};
 
 // This traversal avoids whole structure re-allocation.
 // Should we use `stringify` and `parse` roundtrip instead?
@@ -189,4 +219,4 @@ export const isJson = (data: any): data is Json => {
     default:
       return false;
   }
-}
+};

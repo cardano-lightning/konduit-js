@@ -25,23 +25,23 @@ const invoice = ref<Invoice | null>(null);
 const previousInvoice = ref<Invoice | null>(null);
 
 onMounted(() => {
-  if(previousStoreInvoice.value) {
+  if (previousStoreInvoice.value) {
     invoice.value = previousStoreInvoice.value;
   }
 });
 
 const onInvoice = async (newInvoice: Invoice): Promise<void> => {
   const consumer = konduitConsumer.value as AppKonduitConsumer | null;
-  if(consumer == null) return;
+  if (consumer == null) return;
   invoice.value = newInvoice;
   previousStoreInvoice.value = newInvoice;
-}
+};
 
 const onBackToScanning = () => {
   previousInvoice.value = invoice.value;
   invoice.value = null;
   previousStoreInvoice.value = null;
-}
+};
 
 const notifications = useNotifications();
 
@@ -53,13 +53,13 @@ const onResetRedirectBack = () => {
   previousStoreInvoice.value = null;
   appBack.goBack();
   // notifications.redirectSuccess("Invoice dropped", route);
-}
+};
 const onResetScan = () => {
   previousInvoice.value = null;
   invoice.value = null;
   previousStoreInvoice.value = null;
   notifications.success("Invoice dropped");
-}
+};
 </script>
 
 <template>
@@ -78,16 +78,13 @@ const onResetScan = () => {
   />
   <div v-else>
     <MainContainer>
-      <Callout
-        :title="'Invalid application state'"
-        :variant="'error'"
-      >
+      <Callout :title="'Invalid application state'" :variant="'error'">
         <template #icon>
           <AlertTriangle />
         </template>
-        The application is in an invalid state. Please restart the app and try again.
+        The application is in an invalid state. Please restart the app and try
+        again.
       </Callout>
     </MainContainer>
   </div>
 </template>
-

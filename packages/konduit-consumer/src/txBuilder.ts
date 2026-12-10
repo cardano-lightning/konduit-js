@@ -3,7 +3,13 @@ import * as wasm from "../wasm/konduit_wasm.js";
 import { Ed25519PrivateKey } from "@konduit/cardano-keys/rfc8032";
 import * as codec from "@konduit/codec";
 import { err, ok, Result } from "neverthrow";
-import { Lovelace, PublicNetwork, TransactionUnspentOutput, TxCborBytes, TxHash } from "./cardano.js";
+import {
+  Lovelace,
+  PublicNetwork,
+  TransactionUnspentOutput,
+  TxCborBytes,
+  TxHash,
+} from "./cardano.js";
 import type { Seconds } from "./time/duration.js";
 import { ChannelTag } from "./channel/core.js";
 import type { ConsumerEd25519VerificationKey } from "./channel/core.js";
@@ -18,11 +24,15 @@ export type Transaction = {
   toCbor: () => TxCborBytes;
   txHash: () => TxHash;
   // This MUTATES THE transaction.
-  sign: (ed25519PrivateKey: Ed25519PrivateKey) => Result<Transaction, WasmError>;
-  _inner: wasm.TransactionReadyForSigning,
+  sign: (
+    ed25519PrivateKey: Ed25519PrivateKey,
+  ) => Result<Transaction, WasmError>;
+  _inner: wasm.TransactionReadyForSigning;
 };
 
-export const mkTransaction = (txReadyForSigning: wasm.TransactionReadyForSigning): Transaction => {
+export const mkTransaction = (
+  txReadyForSigning: wasm.TransactionReadyForSigning,
+): Transaction => {
   return {
     prettyPrint: () => txReadyForSigning.toString(),
     toCbor: () => txReadyForSigning.toCbor() as TxCborBytes,
@@ -31,8 +41,10 @@ export const mkTransaction = (txReadyForSigning: wasm.TransactionReadyForSigning
       return TxHash.fromBytes(txHashBytes).match(
         (txHash: Uint8Array) => txHash as TxHash,
         (error: string) => {
-          throw new Error(`Panic: tx hash returned from WASM has not passed validation: ${error}`);
-        }
+          throw new Error(
+            `Panic: tx hash returned from WASM has not passed validation: ${error}`,
+          );
+        },
       );
     },
     sign: (ed25519PrivateKey: Ed25519PrivateKey) => {
@@ -45,15 +57,18 @@ export const mkTransaction = (txReadyForSigning: wasm.TransactionReadyForSigning
     },
     _inner: txReadyForSigning,
   };
-}
+};
 
-const mkWasmError = (error: unknown, contextMessage: string | null): WasmError => {
+const mkWasmError = (
+  error: unknown,
+  contextMessage: string | null,
+): WasmError => {
   const mkError = (msg: string) => {
     return {
       type: "WasmError",
       message: contextMessage ? `${contextMessage}: ${msg}` : msg,
     } as WasmError;
-  }
+  };
   try {
     const message = (error as any).message;
     if (typeof message === "string") {
@@ -63,12 +78,15 @@ const mkWasmError = (error: unknown, contextMessage: string | null): WasmError =
     // If we fail to extract a message, we can still return the context message.
   }
   return mkError(String(error));
-}
-export type WasmError =
-  | { type: "WasmError"; message: string };
+};
+export type WasmError = { type: "WasmError"; message: string };
 
 export type BuildOpenTxError =
-  | { type: "InsufficientFunding"; totalFunding: Lovelace; totalRequired: Lovelace }
+  | {
+      type: "InsufficientFunding";
+      totalFunding: Lovelace;
+      totalRequired: Lovelace;
+    }
   | WasmError;
 
 export const buildOpenTx = (
@@ -80,9 +98,16 @@ export const buildOpenTx = (
   closePeriod: Seconds,
   amount: Lovelace,
 ): Result<Transaction, BuildOpenTxError> => {
-  const totalFunding = Lovelace.unsafeAdd(Lovelace.zero, ...funding_utxos.map(utxo => utxo.output.value.lovelace));
-  const totalRequired = Lovelace.unsafeAdd(amount, MIN_ADA_BUFFER, TX_FEE_BUFFER);
-  if(Lovelace.ord.isGreaterThan(totalRequired, totalFunding))
+  const totalFunding = Lovelace.unsafeAdd(
+    Lovelace.zero,
+    ...funding_utxos.map((utxo) => utxo.output.value.lovelace),
+  );
+  const totalRequired = Lovelace.unsafeAdd(
+    amount,
+    MIN_ADA_BUFFER,
+    TX_FEE_BUFFER,
+  );
+  if (Lovelace.ord.isGreaterThan(totalRequired, totalFunding))
     return err({
       type: "InsufficientFunding",
       totalFunding,
@@ -90,9 +115,12 @@ export const buildOpenTx = (
     });
   const wasmNetwork = (() => {
     switch (publicNetwork) {
-      case "Mainnet": return wasm.Network.mainnet();
-      case "Preprod": return wasm.Network.preprod();
-      case "Preview": return wasm.Network.preview();
+      case "Mainnet":
+        return wasm.Network.mainnet();
+      case "Preprod":
+        return wasm.Network.preprod();
+      case "Preview":
+        return wasm.Network.preview();
     }
   })();
   const uint8Array2TransactionUnspentOutputCodec = codec.pipe(
@@ -104,7 +132,9 @@ export const buildOpenTx = (
       tag,
       consumer.key,
       adaptor.key,
-      funding_utxos.map((tux) => uint8Array2TransactionUnspentOutputCodec.serialise(tux)),
+      funding_utxos.map((tux) =>
+        uint8Array2TransactionUnspentOutputCodec.serialise(tux),
+      ),
       wasmNetwork,
       BigInt(closePeriod),
       amount,
@@ -128,4 +158,4 @@ export const buildOpenTx = (
 //   ));
 //   return transactionReadyForSigning.map((tx) => mkTransaction(tx));
 // }
-// 
+//

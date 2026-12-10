@@ -16,7 +16,11 @@ export function toVerificationKey(skey: Uint8Array) {
   return ed.getPublicKey(skey);
 }
 
-export function verify(vkey: Uint8Array, message: Uint8Array, signature: Uint8Array) {
+export function verify(
+  vkey: Uint8Array,
+  message: Uint8Array,
+  signature: Uint8Array,
+) {
   return ed.verify(signature, message, vkey);
 }
 

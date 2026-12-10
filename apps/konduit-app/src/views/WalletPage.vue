@@ -11,7 +11,6 @@ import MainContainer from "../components/MainContainer.vue";
 import TheHeader from "../components/TheHeader.vue";
 import { wallet } from "../store";
 
-
 const addressBech32 = computed(() => wallet.value?.addressBech32 || null);
 
 // Ref to hold the generated SVG string
@@ -52,10 +51,9 @@ watch(addressBech32, generateQR, {
 });
 </script>
 
-
 <template>
   <MainContainer>
-  <TheHeader :back="'home'" :show-fx-currency-switcher="true" />
+    <TheHeader :back="'home'" :show-fx-currency-switcher="true" />
     <div id="body">
       <WalletBalance />
       <Hr />

@@ -10,173 +10,245 @@ import { ValidDate } from "../src/time/absolute";
 import { AnyPayment } from "../src/channel";
 
 describe("End-to-end integration: open channel and poll adaptor squash", () => {
-  it(
-    "opens a channel and polls adaptor squash endpoint until it is indexed",
-    async (test) => {
-      // test.skip();
+  it("opens a channel and polls adaptor squash endpoint until it is indexed", async (test) => {
+    // test.skip();
 
-      // Enable WASM logging for debugging, same as connector test
-      if (wasm && typeof wasm.enableLogsAndPanicHook === "function") {
-        wasm.enableLogsAndPanicHook(wasm.LogLevel.Debug);
-      }
+    // Enable WASM logging for debugging, same as connector test
+    if (wasm && typeof wasm.enableLogsAndPanicHook === "function") {
+      wasm.enableLogsAndPanicHook(wasm.LogLevel.Debug);
+    }
 
-      // const keys = testEnv.readOrSkipKeys(test);
-      // console.debug("Keys initialised for integration test, now creating wallet backend and connector...");
-      // console.log("Address Bech32:", keys.addressBech32);
-      // const blockfrostWallet = await testEnv.readOrSkipBlockfrostWallet(test);
+    // const keys = testEnv.readOrSkipKeys(test);
+    // console.debug("Keys initialised for integration test, now creating wallet backend and connector...");
+    // console.log("Address Bech32:", keys.addressBech32);
+    // const blockfrostWallet = await testEnv.readOrSkipBlockfrostWallet(test);
 
-      // blockfrostWallet.startPolling(Seconds.fromDigits(1));
-      // console.debug("Created wallet backend for integration test, now creating connector...");
-      // // sleep 2 sec
-      // await new Promise((resolve) => setTimeout(resolve, 2000));
-      // console.log("Wallet balance:", blockfrostWallet.balance);
+    // blockfrostWallet.startPolling(Seconds.fromDigits(1));
+    // console.debug("Created wallet backend for integration test, now creating connector...");
+    // // sleep 2 sec
+    // await new Promise((resolve) => setTimeout(resolve, 2000));
+    // console.log("Wallet balance:", blockfrostWallet.balance);
 
-      // const connector = await testEnv.readOrSkipConnector(test);
-      // console.debug("Created connector and wallet backend for integration test, now creating consumer...");
+    // const connector = await testEnv.readOrSkipConnector(test);
+    // console.debug("Created connector and wallet backend for integration test, now creating consumer...");
 
-      const consumer = await testEnv.readOrSkipKonduitConsumer(test, "blockfrost");
-      // const consumer = await testEnv.readOrSkipKonduitConsumer(test, "cardano-connector");
+    const consumer = await testEnv.readOrSkipKonduitConsumer(
+      test,
+      "blockfrost",
+    );
+    // const consumer = await testEnv.readOrSkipKonduitConsumer(test, "cardano-connector");
 
-      const keys = testEnv.readOrSkipKeys(test);
-      console.log("Consumer address Bech32:", keys.addressBech32);
+    const keys = testEnv.readOrSkipKeys(test);
+    console.log("Consumer address Bech32:", keys.addressBech32);
 
-      console.debug("Consumer loaded");
-      // Grab possibly the last channel
-      let channel = consumer.channels.length > 0 ? consumer.channels[consumer.channels.length - 1] : null;
-      if(!channel) {
-        const adaptorFullInfo = await testEnv.readOrSkipAdaptorFullInfo(test);
-        // Parameters for opening the channel
-        // 10 ADA ~ $3 USD
-        const amount = Lovelace.fromAda(Ada.fromSmallNumber(10)); // 5 ADA
+    console.debug("Consumer loaded");
+    // Grab possibly the last channel
+    let channel =
+      consumer.channels.length > 0
+        ? consumer.channels[consumer.channels.length - 1]
+        : null;
+    if (!channel) {
+      const adaptorFullInfo = await testEnv.readOrSkipAdaptorFullInfo(test);
+      // Parameters for opening the channel
+      // 10 ADA ~ $3 USD
+      const amount = Lovelace.fromAda(Ada.fromSmallNumber(10)); // 5 ADA
 
-        channel = expectOk(await consumer.openChannel(adaptorFullInfo, amount), "Failed to open channel in integration test");
-
-        console.debug("Channel opened in integration test, now starting to poll adaptor for squash...");
-      } else {
-        console.debug("Found existing channel in consumer state, skipping channel opening and going straight to polling adaptor for squash...");
-      }
-
-      testEnv.saveKonduitConsumerState(consumer);
-      let squashed = false;
-      if(channel.isOperational && channel.isFullySubmitted) {
-        console.debug(`Channel with tag ${channel.channelTag} is already fully squashed!`);
-        squashed = true;
-      } else {
-        const unsubscribeFromChannelSquashed = consumer.subscribe("channel-squashed", ({ channel: squashedChannel }) => { 
-          if(squashedChannel.channelTag === channel.channelTag) {
-            console.debug(`Channel with tag ${channel.channelTag} was squashed!`);
-            squashed = true;
-          } else {
-            console.debug(`Received squash event for channel with tag ${squashedChannel.channelTag}, but we are waiting for channel with tag ${channel.channelTag}`);
-          }
-        });
-        const unsubscribeFromChannelSquashFailed = consumer.subscribe("channel-squashing-failed", ({ channel: failedChannel, error }) => {
-          if(failedChannel.channelTag === channel.channelTag) {
-            console.error(`Squash failed for channel with tag ${channel.channelTag}. The error details: ${stringify(error as Json)}`);
-          } else {
-            console.debug(`Received squash failure event for channel with tag ${failedChannel.channelTag}, but we are waiting for channel with tag ${channel.channelTag}`);
-          }
-        });
-        await consumer.startPolling(Seconds.fromSmallNumber(1));
-        // await till squashed
-        const maxAttempts = 40;
-        const delayMs = 3000;
-        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-          if(squashed) {
-            console.debug(`Channel with tag ${channel.channelTag} is squashed after ${attempt} attempts!`);
-            console.debug(`Leaving the loop that polls for channel squash, and proceeding with the rest of the integration test...`);
-            break;
-          }
-          if (attempt < maxAttempts) {
-            await new Promise((resolve) => setTimeout(resolve, delayMs));
-          } else {
-            console.log(`Reached maximum attempts (${maxAttempts}) without channel being squashed.`);
-            throw new Error("Channel was not squashed within the expected time frame in integration test");
-          }
-        }
-        consumer.stopPolling();
-        unsubscribeFromChannelSquashed();
-        unsubscribeFromChannelSquashFailed();
-      }
-      testEnv.saveKonduitConsumerState(consumer);
-
-      console.debug("Channel is squashed, now creating invoice via LND and paying via adaptor...");
-      const lnd = testEnv.readOrSkipLnd(test);
-
-
-      squashed = false;
-      const unsubscribeFromChannelSquashed = consumer.subscribe("channel-squashed", ({ channel: squashedChannel }) => { 
-        if(squashedChannel.channelTag === channel.channelTag) {
-          console.debug(`Channel with tag ${channel.channelTag} is squashed after payment!`);
-          squashed = true;
-        } else {
-          console.debug(`Received squash event for channel with tag ${squashedChannel.channelTag}, but we are waiting for channel with tag ${channel.channelTag}`);
-        }
-      });
-
-      const unsubscribeFromChannelSquashFailed = consumer.subscribe("channel-squashing-failed", ({ channel: failedChannel, error }) => {
-        if(failedChannel.channelTag === channel.channelTag) {
-          console.error(`Squash failed for channel with tag ${channel.channelTag} after payment. The error details: ${stringify(error as Json)}`);
-        } else {
-          console.debug(`Received squash failure event for channel with tag ${failedChannel.channelTag}, but we are waiting for channel with tag ${channel.channelTag}`);
-        }
-      });
-      await consumer.startPolling(Seconds.fromSmallNumber(1));
-
-      const maxAttempts = 40;
-      const delayMs = 3000;
-
-      // 100,000 millisatoshis = 100 satoshis ≈ $0.06 – $0.07 USD
-      const msat = Millisatoshi.fromDigits(1, 0, 0, 0, 0, 0);
-      const memo = `An invoice from konduit-js integration test at ${new Date().toISOString()}`;
-      const { invoice } = expectOk(await lnd.addLndInvoice(msat, memo), "Failed to add invoice via LND in integration test");
-      const quoteResult = await channel.adaptorClient.chQuote(invoice.raw);
-      const quote = expectOk(quoteResult);
-      console.debug("Received quote from adaptor for LND invoice:", quote);
-      const timeout = expectOk(ValidDate.addMilliseconds(ValidDate.now(), quote.relativeTimeout));
-      const payResult = await channel.doPay(quote.amount, timeout, invoice, keys.sKey);
-
-      testEnv.saveKonduitConsumerState(consumer);
-      console.log("Received pay response from channel.pay:", payResult);
-      payResult.match(
-        (payment) => {
-          if(AnyPayment.isFailed(payment)) {
-            console.debug(`Payment failed - the cheque was issued but there was a processing error:`);
-            console.debug(stringify(payment as any as Json));
-          } else {
-            console.log("Payment succeeded, cheque was issued and processed successfully!");
-          }
-        },
-        (error) => {
-          console.log("Payment failed completely - the cheque was not even issued:");
-          console.error(stringify(error as Json));
-        }
+      channel = expectOk(
+        await consumer.openChannel(adaptorFullInfo, amount),
+        "Failed to open channel in integration test",
       );
 
+      console.debug(
+        "Channel opened in integration test, now starting to poll adaptor for squash...",
+      );
+    } else {
+      console.debug(
+        "Found existing channel in consumer state, skipping channel opening and going straight to polling adaptor for squash...",
+      );
+    }
+
+    testEnv.saveKonduitConsumerState(consumer);
+    let squashed = false;
+    if (channel.isOperational && channel.isFullySubmitted) {
+      console.debug(
+        `Channel with tag ${channel.channelTag} is already fully squashed!`,
+      );
+      squashed = true;
+    } else {
+      const unsubscribeFromChannelSquashed = consumer.subscribe(
+        "channel-squashed",
+        ({ channel: squashedChannel }) => {
+          if (squashedChannel.channelTag === channel.channelTag) {
+            console.debug(
+              `Channel with tag ${channel.channelTag} was squashed!`,
+            );
+            squashed = true;
+          } else {
+            console.debug(
+              `Received squash event for channel with tag ${squashedChannel.channelTag}, but we are waiting for channel with tag ${channel.channelTag}`,
+            );
+          }
+        },
+      );
+      const unsubscribeFromChannelSquashFailed = consumer.subscribe(
+        "channel-squashing-failed",
+        ({ channel: failedChannel, error }) => {
+          if (failedChannel.channelTag === channel.channelTag) {
+            console.error(
+              `Squash failed for channel with tag ${channel.channelTag}. The error details: ${stringify(error as Json)}`,
+            );
+          } else {
+            console.debug(
+              `Received squash failure event for channel with tag ${failedChannel.channelTag}, but we are waiting for channel with tag ${channel.channelTag}`,
+            );
+          }
+        },
+      );
+      await consumer.startPolling(Seconds.fromSmallNumber(1));
       // await till squashed
+      const maxAttempts = 40;
+      const delayMs = 3000;
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-        if(squashed) {
-          console.debug(`Channel with tag ${channel.channelTag} is squashed after payment, and after ${attempt} attempts!`);
-          console.debug(`Leaving the loop that polls for channel squash, and proceeding with the rest of the integration test...`);
+        if (squashed) {
+          console.debug(
+            `Channel with tag ${channel.channelTag} is squashed after ${attempt} attempts!`,
+          );
+          console.debug(
+            `Leaving the loop that polls for channel squash, and proceeding with the rest of the integration test...`,
+          );
           break;
         }
         if (attempt < maxAttempts) {
           await new Promise((resolve) => setTimeout(resolve, delayMs));
         } else {
-          console.log(`Reached maximum attempts (${maxAttempts}) without channel being squashed after payment.`);
-          throw new Error("Channel was not squashed within the expected time frame after payment in integration test");
+          console.log(
+            `Reached maximum attempts (${maxAttempts}) without channel being squashed.`,
+          );
+          throw new Error(
+            "Channel was not squashed within the expected time frame in integration test",
+          );
         }
       }
-      testEnv.saveKonduitConsumerState(consumer);
       consumer.stopPolling();
       unsubscribeFromChannelSquashed();
       unsubscribeFromChannelSquashFailed();
+    }
+    testEnv.saveKonduitConsumerState(consumer);
 
-      expect(channel.isFullySquashed).toBe(true);
-      expect(squashed).toBe(true);
-    },
-    600000
-  );
+    console.debug(
+      "Channel is squashed, now creating invoice via LND and paying via adaptor...",
+    );
+    const lnd = testEnv.readOrSkipLnd(test);
+
+    squashed = false;
+    const unsubscribeFromChannelSquashed = consumer.subscribe(
+      "channel-squashed",
+      ({ channel: squashedChannel }) => {
+        if (squashedChannel.channelTag === channel.channelTag) {
+          console.debug(
+            `Channel with tag ${channel.channelTag} is squashed after payment!`,
+          );
+          squashed = true;
+        } else {
+          console.debug(
+            `Received squash event for channel with tag ${squashedChannel.channelTag}, but we are waiting for channel with tag ${channel.channelTag}`,
+          );
+        }
+      },
+    );
+
+    const unsubscribeFromChannelSquashFailed = consumer.subscribe(
+      "channel-squashing-failed",
+      ({ channel: failedChannel, error }) => {
+        if (failedChannel.channelTag === channel.channelTag) {
+          console.error(
+            `Squash failed for channel with tag ${channel.channelTag} after payment. The error details: ${stringify(error as Json)}`,
+          );
+        } else {
+          console.debug(
+            `Received squash failure event for channel with tag ${failedChannel.channelTag}, but we are waiting for channel with tag ${channel.channelTag}`,
+          );
+        }
+      },
+    );
+    await consumer.startPolling(Seconds.fromSmallNumber(1));
+
+    const maxAttempts = 40;
+    const delayMs = 3000;
+
+    // 100,000 millisatoshis = 100 satoshis ≈ $0.06 – $0.07 USD
+    const msat = Millisatoshi.fromDigits(1, 0, 0, 0, 0, 0);
+    const memo = `An invoice from konduit-js integration test at ${new Date().toISOString()}`;
+    const { invoice } = expectOk(
+      await lnd.addLndInvoice(msat, memo),
+      "Failed to add invoice via LND in integration test",
+    );
+    const quoteResult = await channel.adaptorClient.chQuote(invoice.raw);
+    const quote = expectOk(quoteResult);
+    console.debug("Received quote from adaptor for LND invoice:", quote);
+    const timeout = expectOk(
+      ValidDate.addMilliseconds(ValidDate.now(), quote.relativeTimeout),
+    );
+    const payResult = await channel.doPay(
+      quote.amount,
+      timeout,
+      invoice,
+      keys.sKey,
+    );
+
+    testEnv.saveKonduitConsumerState(consumer);
+    console.log("Received pay response from channel.pay:", payResult);
+    payResult.match(
+      (payment) => {
+        if (AnyPayment.isFailed(payment)) {
+          console.debug(
+            `Payment failed - the cheque was issued but there was a processing error:`,
+          );
+          console.debug(stringify(payment as any as Json));
+        } else {
+          console.log(
+            "Payment succeeded, cheque was issued and processed successfully!",
+          );
+        }
+      },
+      (error) => {
+        console.log(
+          "Payment failed completely - the cheque was not even issued:",
+        );
+        console.error(stringify(error as Json));
+      },
+    );
+
+    // await till squashed
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (squashed) {
+        console.debug(
+          `Channel with tag ${channel.channelTag} is squashed after payment, and after ${attempt} attempts!`,
+        );
+        console.debug(
+          `Leaving the loop that polls for channel squash, and proceeding with the rest of the integration test...`,
+        );
+        break;
+      }
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      } else {
+        console.log(
+          `Reached maximum attempts (${maxAttempts}) without channel being squashed after payment.`,
+        );
+        throw new Error(
+          "Channel was not squashed within the expected time frame after payment in integration test",
+        );
+      }
+    }
+    testEnv.saveKonduitConsumerState(consumer);
+    consumer.stopPolling();
+    unsubscribeFromChannelSquashed();
+    unsubscribeFromChannelSquashFailed();
+
+    expect(channel.isFullySquashed).toBe(true);
+    expect(squashed).toBe(true);
+  }, 600000);
   /*
   it("opens a channels and confirms its presence on the chain", async (test) => {
     // "channel-tx-confirmed": { channel: Channel; txId: TxId };
@@ -222,4 +294,3 @@ describe("End-to-end integration: open channel and poll adaptor squash", () => {
   }, 300000);
   */
 });
-

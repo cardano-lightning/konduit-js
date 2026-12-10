@@ -1,4 +1,4 @@
-import { Decimal } from 'decimal.js-i18n';
+import { Decimal } from "decimal.js-i18n";
 
 // FIXME: This is workaround to a buggy release of the decimal.js-i18n package.
 Decimal.DecimalFormat = (Decimal as any).Format;
@@ -6,7 +6,6 @@ Decimal.DecimalFormat = (Decimal as any).Format;
 type Currency = Decimal.DecimalFormat.Currency;
 
 export type CryptoCurrency = "BTC" | "ETH" | "ADA";
-
 
 export type CurrencyCode = Currency | CryptoCurrency;
 
@@ -20,25 +19,20 @@ const currencySymbols: Partial<Record<CurrencyCode, string>> = {
 // Currency extensions which introduce sub-units based formatting
 
 export type BitcoinSpec = {
-  code: 'BTC';
-  unit: 'msat' | 'sat' | 'btc';
+  code: "BTC";
+  unit: "msat" | "sat" | "btc";
   // Threshold from which to display in satoshis instead of bitcoins
   satDisplayThreshold?: Decimal;
   msatDisplayThreshold?: Decimal;
 };
 
 export type AdaSpec = {
-  code: 'ADA';
-  unit: 'lovelace' | 'ada';
+  code: "ADA";
+  unit: "lovelace" | "ada";
   lovelaceDisplayThreshold?: Decimal;
 };
 
-export type CurrencySpec =
-  | Currency
-  | CryptoCurrency
-  | BitcoinSpec
-  | AdaSpec;
-
+export type CurrencySpec = Currency | CryptoCurrency | BitcoinSpec | AdaSpec;
 
 export type SubunitCode = "SAT" | "LOV" | "MST";
 
@@ -57,11 +51,17 @@ const unitExponents: Record<SubunitCode, bigint> = {
 export type Notation = Decimal.DecimalFormat.Notation;
 export type Locale = Decimal.DecimalFormat.Locale;
 
-export type CurrencyFormatOptions<N extends Notation> = Omit<Decimal.DecimalFormat.FormatOptions<N, "currency">, 'currency'> & {
+export type CurrencyFormatOptions<N extends Notation> = Omit<
+  Decimal.DecimalFormat.FormatOptions<N, "currency">,
+  "currency"
+> & {
   currency: CurrencySpec;
 };
 
-export type ResolvedCurrencyFormatOptions<N extends Notation> = Omit<Decimal.DecimalFormat.ResolvedFormatOptions<N, 'currency'>, 'currency' | 'style' > & {
+export type ResolvedCurrencyFormatOptions<N extends Notation> = Omit<
+  Decimal.DecimalFormat.ResolvedFormatOptions<N, "currency">,
+  "currency" | "style"
+> & {
   currency: CurrencySpec;
 };
 
@@ -75,13 +75,16 @@ function toDecimal(value: Value): Decimal {
 }
 
 // FIXME: `s/FormatPart/PartValue/` when the `PartValue` is exposed
-const concatenate = <T extends Decimal.DecimalFormat.FormatPart>(filter: T[] | ((p: T) => boolean), parts: T[] = []) => {
-    if (typeof filter === "function") {
-        parts = parts.filter(filter);
-    } else {
-        parts = filter;
-    }
-    return parts.map(p => p.value).join("");
+const concatenate = <T extends Decimal.DecimalFormat.FormatPart>(
+  filter: T[] | ((p: T) => boolean),
+  parts: T[] = [],
+) => {
+  if (typeof filter === "function") {
+    parts = parts.filter(filter);
+  } else {
+    parts = filter;
+  }
+  return parts.map((p) => p.value).join("");
 };
 
 const pow10 = (exponent: Decimal.Value) => Decimal.pow(10, exponent);
@@ -93,11 +96,13 @@ const pow10 = (exponent: Decimal.Value) => Decimal.pow(10, exponent);
 export class CurrencyFormat<N extends Notation> {
   // Format is a property not a method
   declare readonly format: (value: Decimal.Value | bigint) => string;
-  declare readonly formatToParts: (value: Decimal.Value | bigint) => Decimal.DecimalFormat.FormatPart[];
+  declare readonly formatToParts: (
+    value: Decimal.Value | bigint,
+  ) => Decimal.DecimalFormat.FormatPart[];
 
   private readonly code: CurrencyCode;
   private readonly symbol?: string;
-  private readonly valueInUnit: 'currency' | 'subunit' = 'currency';
+  private readonly valueInUnit: "currency" | "subunit" = "currency";
   private readonly formatter: Decimal.DecimalFormat<N, "currency">;
 
   // This should be probably groupped and then all the sub-fields made required
@@ -111,7 +116,7 @@ export class CurrencyFormat<N extends Notation> {
     // In formatting we use all the time the baseline currency code
     const currencySpec: CurrencySpec = options.currency;
     const code = (() => {
-      if (typeof currencySpec === 'string') {
+      if (typeof currencySpec === "string") {
         return currencySpec;
       }
       return currencySpec.code;
@@ -128,23 +133,30 @@ export class CurrencyFormat<N extends Notation> {
     //    * Then we will relace the `€` or `EUR` with our own symbol or code as needed
     // * If we do not have a custom symbol:
     //   * We will use the actual currency code for formatting and no replacement will be needed
-    const internalOptions: Decimal.DecimalFormat.FormatOptions<N, "currency"> = {
-      ...options,
-      style: 'currency',
-      currency: this.symbol?'EUR':this.code,
-    };
-    this.formatter = new Decimal.DecimalFormat<N, "currency">(locales, internalOptions);
+    const internalOptions: Decimal.DecimalFormat.FormatOptions<N, "currency"> =
+      {
+        ...options,
+        style: "currency",
+        currency: this.symbol ? "EUR" : this.code,
+      };
+    this.formatter = new Decimal.DecimalFormat<N, "currency">(
+      locales,
+      internalOptions,
+    );
 
     // Our subunit strategy is:
     this.subunitCode = (() => {
-      if (typeof currencySpec === 'object' && currencySpec.code === 'BTC') {
-        if(currencySpec.satDisplayThreshold) {
-          return 'SAT';
+      if (typeof currencySpec === "object" && currencySpec.code === "BTC") {
+        if (currencySpec.satDisplayThreshold) {
+          return "SAT";
         } else if (currencySpec.msatDisplayThreshold) {
-          return 'MST';
+          return "MST";
         }
-      } else if (typeof currencySpec === 'object' && currencySpec.code === 'ADA') {
-        return 'LOV';
+      } else if (
+        typeof currencySpec === "object" &&
+        currencySpec.code === "ADA"
+      ) {
+        return "LOV";
       }
     })();
     this.subunitFormatter = (() => {
@@ -152,7 +164,7 @@ export class CurrencyFormat<N extends Notation> {
         // subunits are formatted differently the `sat` or `lovelace` is name not symbol really
         return new Decimal.DecimalFormat<N, "currency">(locales, {
           ...internalOptions,
-          currencyDisplay: 'name',
+          currencyDisplay: "name",
           currency: this.subunitCode as Currency,
           minimumFractionDigits: 0,
         });
@@ -165,41 +177,61 @@ export class CurrencyFormat<N extends Notation> {
     })();
 
     this.absoluteSubunitThreshold = (() => {
-      if (typeof currencySpec === 'object' && currencySpec.code === 'BTC' && currencySpec.satDisplayThreshold) {
+      if (
+        typeof currencySpec === "object" &&
+        currencySpec.code === "BTC" &&
+        currencySpec.satDisplayThreshold
+      ) {
         const multiplier = pow10(this.subunitExponent!.toString());
         return currencySpec.satDisplayThreshold.mul(multiplier).truncated();
-      } else if (typeof currencySpec === 'object' && currencySpec.code === 'BTC' && currencySpec.msatDisplayThreshold) {
+      } else if (
+        typeof currencySpec === "object" &&
+        currencySpec.code === "BTC" &&
+        currencySpec.msatDisplayThreshold
+      ) {
         const multiplier = pow10(this.subunitExponent!.toString());
         return currencySpec.msatDisplayThreshold.mul(multiplier).truncated();
-      } else if (typeof currencySpec === 'object' && currencySpec.code === 'ADA' && currencySpec.lovelaceDisplayThreshold) {
+      } else if (
+        typeof currencySpec === "object" &&
+        currencySpec.code === "ADA" &&
+        currencySpec.lovelaceDisplayThreshold
+      ) {
         const multiplier = pow10(this.subunitExponent!.toString());
-        return currencySpec.lovelaceDisplayThreshold.mul(multiplier).truncated();
+        return currencySpec.lovelaceDisplayThreshold
+          .mul(multiplier)
+          .truncated();
       }
     })();
 
     this.valueInUnit = (() => {
-      if (typeof currencySpec === 'object'
-          && ((currencySpec.code === 'BTC' && currencySpec.unit === 'sat')
-              || (currencySpec.code === 'BTC' && currencySpec.unit === 'msat')
-              || (currencySpec.code === 'ADA' && currencySpec.unit === 'lovelace'))) {
-        return 'subunit';
+      if (
+        typeof currencySpec === "object" &&
+        ((currencySpec.code === "BTC" && currencySpec.unit === "sat") ||
+          (currencySpec.code === "BTC" && currencySpec.unit === "msat") ||
+          (currencySpec.code === "ADA" && currencySpec.unit === "lovelace"))
+      ) {
+        return "subunit";
       }
-      return 'currency';
+      return "currency";
     })();
 
     if (this.subunitCode && this.subunitCode in subunitNames) {
       this.subunitName = subunitNames[this.subunitCode];
     }
 
-    this.formatToParts = (value: bigint | Decimal.Value): Decimal.DecimalFormat.FormatPart[] => {
+    this.formatToParts = (
+      value: bigint | Decimal.Value,
+    ): Decimal.DecimalFormat.FormatPart[] => {
       const currecyFormatToParts = (amount: Decimal.Value) => {
         const parts = this.formatter.formatToParts(amount);
-        if(this.symbol) {
-          return parts.map(part => {
-            if (part.type === 'currency') {
+        if (this.symbol) {
+          return parts.map((part) => {
+            if (part.type === "currency") {
               return {
                 ...part,
-                value: part.value.replace("EUR", this.code).replace("€", this.symbol!),
+                value: part.value
+                  .replace("EUR", this.code)
+                  .replace("€", this.symbol!),
               };
             }
             return part;
@@ -208,34 +240,44 @@ export class CurrencyFormat<N extends Notation> {
         return parts;
       };
       const inputAmount = toDecimal(value);
-      if(!this.subunitCode) {
+      if (!this.subunitCode) {
         return currecyFormatToParts(inputAmount);
       }
       const multiplier = pow10(this.subunitExponent!.toString());
       const subunitAmount =
-        this.valueInUnit === 'subunit'?inputAmount:inputAmount.mul(multiplier);
+        this.valueInUnit === "subunit"
+          ? inputAmount
+          : inputAmount.mul(multiplier);
       // // Please note that this all the time uses the main currency as a placeholder
       // let formatted = currencyFormat(amount);
-      if(this.absoluteSubunitThreshold && subunitAmount.lte(this.absoluteSubunitThreshold)) {
+      if (
+        this.absoluteSubunitThreshold &&
+        subunitAmount.lte(this.absoluteSubunitThreshold)
+      ) {
         const parts = this.subunitFormatter!.formatToParts(subunitAmount);
-        return parts.map(part => {
-          if (part.type === 'currency') {
+        return parts.map((part) => {
+          if (part.type === "currency") {
             return {
               ...part,
-              value: part.value.replace(this.subunitCode!, this.subunitName || this.subunitCode!),
+              value: part.value.replace(
+                this.subunitCode!,
+                this.subunitName || this.subunitCode!,
+              ),
             };
           }
           return part;
         });
       }
       const currencyAmount =
-        this.valueInUnit === 'subunit'?inputAmount.div(multiplier):inputAmount;
+        this.valueInUnit === "subunit"
+          ? inputAmount.div(multiplier)
+          : inputAmount;
       return currecyFormatToParts(currencyAmount);
     };
 
     this.format = (value: bigint | Decimal.Value): string => {
       const parts = this.formatToParts(value);
       return concatenate(parts);
-    }
+    };
   }
 }

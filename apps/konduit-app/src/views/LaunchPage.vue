@@ -17,18 +17,18 @@ const loadKonduitConsumerJson = async () => {
     async (json) => {
       const result = await store.loadKonduitConsumerFromJson(json);
       result.match(
-        () => notifications.redirectSuccess(
-          "Konduit app imported successfully.",
-          { name: "home" }
-        ),
+        () =>
+          notifications.redirectSuccess("Konduit app imported successfully.", {
+            name: "home",
+          }),
         (e: JsonError) => {
           notifications.error(`Failed to import Konduit app: ${stringify(e)}`);
-        }
+        },
       );
     },
     () => {
       notifications.error("No file selected.");
-    }
+    },
   );
 };
 
@@ -40,7 +40,7 @@ const createKonduitConsumer = async () => {
     () => router.push({ name: "home" }),
     (e: any) => {
       notifications.error(`Failed to create Konduit app: ${e}`);
-    }
+    },
   );
 };
 
@@ -106,4 +106,3 @@ const buttons: ButtonProps[] = [
   justify-content: space-around;
 }
 </style>
-

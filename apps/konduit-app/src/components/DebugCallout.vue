@@ -18,7 +18,9 @@ const props = defineProps<Props>();
     :variant="'warning' as CalloutVariant"
     :title="'Debug information'"
   >
-    <p>Here are some debugging details that might be helpful for troubleshooting:</p>
+    <p>
+      Here are some debugging details that might be helpful for troubleshooting:
+    </p>
     <pre class="debug-info">{{ stringify(props.debugInfo) }}</pre>
   </Callout>
 </template>
@@ -33,7 +35,7 @@ const props = defineProps<Props>();
   overflow: auto;
   padding: calc(var(--data-listing-gap) * 0.5);
   text-align: left;
-/* wrap long lines and break the words if needed */
+  /* wrap long lines and break the words if needed */
   white-space: pre-wrap;
   word-break: break-word;
 }

@@ -25,13 +25,17 @@ const showButtons = computed(() => {
 const styleFlipped = computed(() => {
   return props?.styleFlipped ?? false;
 });
-
 </script>
 
 <template>
   <nav id="navbar" :class="styleFlipped ? 'style-flipped' : ''">
     <!-- navbar by default has dark background on the light theme so we sholud flip the button styles accordingly -->
-    <ButtonGroup class="content" :buttons="buttons" :style-flipped="!styleFlipped" v-if="showButtons" />
+    <ButtonGroup
+      class="content"
+      :buttons="buttons"
+      :style-flipped="!styleFlipped"
+      v-if="showButtons"
+    />
     <div class="content" v-else>
       <router-link :to="{ name: 'home' }"><WalletMinimal /></router-link>
       <router-link :to="{ name: 'pay' }"><Zap /></router-link>
@@ -53,7 +57,9 @@ const styleFlipped = computed(() => {
   height: 60px; /* Adjust as needed */
   justify-content: space-around;
   left: 0;
-  padding-bottom: env(safe-area-inset-bottom); /* Adds space for iOS home bar/notch */
+  padding-bottom: env(
+    safe-area-inset-bottom
+  ); /* Adds space for iOS home bar/notch */
   position: fixed;
   right: 0;
   z-index: 1000; /* Ensure it's above other content */

@@ -12,17 +12,17 @@ export type RouteHint = {
   feeBaseMsat: number;
   feeProportionalMillionths: number;
   cltvExpiryDelta: number;
-}
+};
 
 export type ExtraBits = {
   start_bit: number;
   bits: boolean[];
   has_required: boolean;
-}
+};
 
 export type FeatureBits = {
   [key: string]: "required" | "supported" | "unsupported" | ExtraBits;
-}
+};
 
 /// TAGGED
 
@@ -52,7 +52,7 @@ export type TaggedData = {
   fallbackAddress?: FallbackAddress;
   /** Fallback address. */
   metadata?: number[];
-}
+};
 
 export type InvoiceString = Tagged<string, "InvoiceString">;
 
@@ -90,7 +90,7 @@ export type DecodedInvoice = {
   payee: Uint8Array;
   /** Fallback address. */
   fallbackAddress?: FallbackAddress;
-}
+};
 
 /// PARSERS
 
@@ -119,7 +119,7 @@ function parseFixed(n: number): WordParser<Uint8Array> {
 export type FallbackAddress = {
   version: number;
   bytes: Uint8Array;
-}
+};
 
 const parseFallbackAddress: WordParser<FallbackAddress> = (words: number[]) => {
   const version = words[0] || -1;
@@ -303,7 +303,9 @@ function parseAmount(s: string): ParseResult<bigint> {
   return ok(amountMsat);
 }
 
-export function parsePrefix(prefix: string): ParseResult<{ network: Network; amount?: bigint }> {
+export function parsePrefix(
+  prefix: string,
+): ParseResult<{ network: Network; amount?: bigint }> {
   if (prefix.slice(0, 2) !== "ln")
     return err({
       type: "InvalidPrefix",
@@ -320,7 +322,7 @@ export function parsePrefix(prefix: string): ParseResult<{ network: Network; amo
       message: `Unknown network short code: ${short}`,
       short,
     });
-  if(digitAt === -1) {
+  if (digitAt === -1) {
     return ok({ network });
   }
   return parseAmount(prefix.slice(digitAt)).andThen((amount) => {
@@ -328,7 +330,12 @@ export function parsePrefix(prefix: string): ParseResult<{ network: Network; amo
   });
 }
 
-const runTagParser = <result>(tag: number, name: string, data: number[], parser: WordParser<result>): ParseResult<result> => {
+const runTagParser = <result>(
+  tag: number,
+  name: string,
+  data: number[],
+  parser: WordParser<result>,
+): ParseResult<result> => {
   try {
     const parsed = parser(data);
     return ok(parsed);
@@ -340,7 +347,7 @@ const runTagParser = <result>(tag: number, name: string, data: number[], parser:
       details: (e as Error).message,
     });
   }
-}
+};
 
 export function parseTaggedData(s: number[]): ParseResult<TaggedData> {
   const tag2data: Record<number, number[]> = {};
@@ -352,7 +359,8 @@ export function parseTaggedData(s: number[]): ParseResult<TaggedData> {
     if (tag === undefined || len1 === undefined || len0 === undefined)
       return err({
         type: "InvalidTagData",
-        message: "Tagged data is incomplete - expecting at least 3 bytes for tag and length",
+        message:
+          "Tagged data is incomplete - expecting at least 3 bytes for tag and length",
         input: s,
       });
     let offset = 3 + 32 * len1 + len0;
@@ -371,7 +379,11 @@ export function parseTaggedData(s: number[]): ParseResult<TaggedData> {
     }
     s = s.slice(offset);
   }
-  const parseRequired = <res>(tag: number, name: string, parser: WordParser<res>): ParseResult<res> => {
+  const parseRequired = <res>(
+    tag: number,
+    name: string,
+    parser: WordParser<res>,
+  ): ParseResult<res> => {
     const data = tag2data[tag];
     if (!data)
       return err({
@@ -380,18 +392,24 @@ export function parseTaggedData(s: number[]): ParseResult<TaggedData> {
         tag,
       });
     return runTagParser(tag, name, data, parser);
-  }
-  const parseOptional = <res>(tag: number, name: string, parser: WordParser<res>): ParseResult<res | undefined> => {
+  };
+  const parseOptional = <res>(
+    tag: number,
+    name: string,
+    parser: WordParser<res>,
+  ): ParseResult<res | undefined> => {
     const data = tag2data[tag];
     if (!data) return ok(undefined);
     return runTagParser(tag, name, data, parser);
-  }
+  };
 
   return Result.combine([
     parseRequired<Uint8Array>(1, "paymentHash", parseFixed(52)),
-    Result.combine(routeHintData.map((data) => {
-      return runTagParser(3, "routeHint", data, parseRouteHint);
-    })).andThen((nestedHints) => {
+    Result.combine(
+      routeHintData.map((data) => {
+        return runTagParser(3, "routeHint", data, parseRouteHint);
+      }),
+    ).andThen((nestedHints) => {
       const hints: RouteHint[] = [];
       for (const hintList of nestedHints) {
         hints.push(...hintList);
@@ -407,37 +425,41 @@ export function parseTaggedData(s: number[]): ParseResult<TaggedData> {
     parseOptional<Uint8Array>(23, "descriptionHash", parseFixed(52)),
     parseOptional<number>(24, "minFinalCltvExpiry", parseBe),
     parseOptional<number[]>(27, "metadata", parseId),
-  ]).andThen(([
-    paymentHash,
-    routeHint,
-    features,
-    expiry,
-    fallbackAddress,
-    description,
-    paymentSecret,
-    payee,
-    descriptionHash,
-    minFinalCltvExpiry,
-    metadata,
-  ]) => {
-    const result: TaggedData = {
+  ]).andThen(
+    ([
       paymentHash,
+      routeHint,
+      features,
+      expiry,
+      fallbackAddress,
       description,
+      paymentSecret,
+      payee,
       descriptionHash,
       minFinalCltvExpiry,
-      expiry,
-      paymentSecret,
-      features,
-      routeHint,
-      payee,
-      fallbackAddress,
       metadata,
-    };
-    return ok(result);
-  });
+    ]) => {
+      const result: TaggedData = {
+        paymentHash,
+        description,
+        descriptionHash,
+        minFinalCltvExpiry,
+        expiry,
+        paymentSecret,
+        features,
+        routeHint,
+        payee,
+        fallbackAddress,
+        metadata,
+      };
+      return ok(result);
+    },
+  );
 }
 
-export function parseData(s: number[]): ParseResult<{ timestamp: number; taggedData: TaggedData }> {
+export function parseData(
+  s: number[],
+): ParseResult<{ timestamp: number; taggedData: TaggedData }> {
   return Result.combine([
     runTagParser(0, "timestamp", s.slice(0, 7), parseBe),
     parseTaggedData(s.slice(7)),
@@ -446,7 +468,9 @@ export function parseData(s: number[]): ParseResult<{ timestamp: number; taggedD
   });
 }
 
-function parseBech32(s: string): ParseResult<{ prefix: string; words: number[] }> {
+function parseBech32(
+  s: string,
+): ParseResult<{ prefix: string; words: number[] }> {
   try {
     const { prefix, words } = bech32.decode(s as `${string}1${string}`, false);
     return ok({ prefix, words });
@@ -463,7 +487,6 @@ function parseBech32(s: string): ParseResult<{ prefix: string; words: number[] }
  * Parse a BOLT11 Lightning Payment Request into a structured object.
  */
 export function parse(s: string): ParseResult<DecodedInvoice> {
-
   function recoverPayee(
     prefix: string,
     data: number[],
@@ -510,18 +533,23 @@ export function parse(s: string): ParseResult<DecodedInvoice> {
 }
 
 export type ParseURIError =
-  ParseError
-  | { type: "InvalidScheme"; message: string; expectedScheme: "lightning"; actualScheme: string };
+  | ParseError
+  | {
+      type: "InvalidScheme";
+      message: string;
+      expectedScheme: "lightning";
+      actualScheme: string;
+    };
 
 // bolt-11 specifies simple URIs scheme:
 // > If a URI scheme is desired, the current recommendation is to either
 // > use 'lightning:' as a prefix before the BOLT-11 encoding
-export function parseURI(uri: string): Result<{ invoiceString: string, decoded: DecodedInvoice }, ParseURIError> {
-  const urnScheme = 'lightning';
+export function parseURI(
+  uri: string,
+): Result<{ invoiceString: string; decoded: DecodedInvoice }, ParseURIError> {
+  const urnScheme = "lightning";
   const urnSchemeActual = uri.slice(0, urnScheme.length).toLowerCase();
-  if (urnSchemeActual !== urnScheme ||
-    uri.charAt(urnScheme.length) !== ':'
-  ) {
+  if (urnSchemeActual !== urnScheme || uri.charAt(urnScheme.length) !== ":") {
     return err({
       type: "InvalidScheme",
       message: `Invalid URI scheme: expected '${urnScheme}', got '${urnSchemeActual}'`,
@@ -530,6 +558,7 @@ export function parseURI(uri: string): Result<{ invoiceString: string, decoded: 
     });
   }
   const invoiceString = uri.slice(urnScheme.length + 1);
-  return parse(invoiceString).mapErr((e) => e as ParseURIError).map((decoded) => ({ invoiceString, decoded }));
+  return parse(invoiceString)
+    .mapErr((e) => e as ParseURIError)
+    .map((decoded) => ({ invoiceString, decoded }));
 }
-

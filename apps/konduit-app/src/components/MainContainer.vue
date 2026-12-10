@@ -21,7 +21,10 @@ console.log("MainContainer props:", props);
 
 <style scoped>
 .main-container {
-  padding-bottom: calc(var(--navbar-padding-bottom) + env(safe-area-inset-bottom) + var(--main-container-padding)); /* Space for the navbar */
+  padding-bottom: calc(
+    var(--navbar-padding-bottom) + env(safe-area-inset-bottom) +
+      var(--main-container-padding)
+  ); /* Space for the navbar */
   padding-left: var(--main-container-padding);
   padding-right: var(--main-container-padding);
 }

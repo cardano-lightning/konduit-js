@@ -18,11 +18,14 @@ export type FailedFetch<T> = {
 
 export type FetchResult<T> = SuccessfulFetch<T> | FailedFetch<T>;
 
-export const mkJson2FetchResultCodec = <T>(json2ValueCodec: JsonCodec<T>): JsonCodec<FetchResult<T>> => {
-  let json2SuccessfulFetchCodec: JsonCodec<SuccessfulFetch<T>> = jsonCodecs.objectOf({
-    value: json2ValueCodec,
-    fetchedAt: json2ValidDateCodec,
-  });
+export const mkJson2FetchResultCodec = <T>(
+  json2ValueCodec: JsonCodec<T>,
+): JsonCodec<FetchResult<T>> => {
+  let json2SuccessfulFetchCodec: JsonCodec<SuccessfulFetch<T>> =
+    jsonCodecs.objectOf({
+      value: json2ValueCodec,
+      fetchedAt: json2ValidDateCodec,
+    });
   let json2FailedFetchCodec: JsonCodec<FailedFetch<T>> = jsonCodecs.objectOf({
     error: mkIdentityCodec(),
     fetchedAt: json2ValidDateCodec,
@@ -36,7 +39,7 @@ export const mkJson2FetchResultCodec = <T>(json2ValueCodec: JsonCodec<T>): JsonC
       } else {
         return serFailed(fetchResult);
       }
-    }
+    },
   );
 };
 
@@ -50,22 +53,28 @@ export class PollingInfo<T> {
   public static mkNew<T>(result: Result<T, JsonError>): PollingInfo<T> {
     const now = ValidDate.now();
     return result.match(
-      (success) => new PollingInfo({
-        value: success,
-        fetchedAt: now,
-      }),
-      (error) => new PollingInfo({
-        error,
-        fetchedAt: now,
-        previousSuccessfulFetch: null,
-      })
+      (success) =>
+        new PollingInfo({
+          value: success,
+          fetchedAt: now,
+        }),
+      (error) =>
+        new PollingInfo({
+          error,
+          fetchedAt: now,
+          previousSuccessfulFetch: null,
+        }),
     );
   }
 
   public get lastValue(): T | null {
     if (this.lastFetch && "value" in this.lastFetch) {
       return this.lastFetch.value;
-    } else if (this.lastFetch && "previousSuccessfulFetch" in this.lastFetch && this.lastFetch.previousSuccessfulFetch) {
+    } else if (
+      this.lastFetch &&
+      "previousSuccessfulFetch" in this.lastFetch &&
+      this.lastFetch.previousSuccessfulFetch
+    ) {
       return this.lastFetch.previousSuccessfulFetch.value;
     }
     return null;
@@ -82,16 +91,19 @@ export class PollingInfo<T> {
     if (this.lastFetch && "value" in this.lastFetch) {
       return this.lastFetch;
     }
-    return (this.lastFetch && "previousSuccessfulFetch" in this.lastFetch) ? this.lastFetch.previousSuccessfulFetch : null;
+    return this.lastFetch && "previousSuccessfulFetch" in this.lastFetch
+      ? this.lastFetch.previousSuccessfulFetch
+      : null;
   }
 
   public mkSuccessor(result: Result<T, JsonError>): PollingInfo<T> {
     const now = ValidDate.now();
     return result.match(
-      (success) => new PollingInfo({
-        value: success,
-        fetchedAt: now,
-      }),
+      (success) =>
+        new PollingInfo({
+          value: success,
+          fetchedAt: now,
+        }),
       (error) => {
         const previousSuccessfulFetch = this.lastSuccessfulFetch
           ? {
@@ -104,7 +116,7 @@ export class PollingInfo<T> {
           fetchedAt: now,
           previousSuccessfulFetch,
         });
-      }
+      },
     );
   }
 
@@ -133,11 +145,13 @@ export class PollingInfo<T> {
   }
 }
 
-export const mkJson2PollingInfoCodec = <T>(json2ResultCodec: JsonCodec<T>): JsonCodec<PollingInfo<T>> => {
+export const mkJson2PollingInfoCodec = <T>(
+  json2ResultCodec: JsonCodec<T>,
+): JsonCodec<PollingInfo<T>> => {
   const json2FetchResultCodec = mkJson2FetchResultCodec(json2ResultCodec);
   return codec.rmap(
     jsonCodecs.nullable(json2FetchResultCodec),
     (fetchResult: FetchResult<T> | null) => new PollingInfo(fetchResult),
-    (pollingInfo: PollingInfo<T>) => pollingInfo.lastFetch
+    (pollingInfo: PollingInfo<T>) => pollingInfo.lastFetch,
   );
-}
+};

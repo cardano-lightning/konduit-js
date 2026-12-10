@@ -1,8 +1,9 @@
 <script lang="ts">
 import type { Ref } from "vue";
-import { extractFieldErrorsMessages, type BaseFieldProps } from "./core"
+import { extractFieldErrorsMessages, type BaseFieldProps } from "./core";
 
-export type TextFieldType = "text" | "email" | "password" | "tel" | "number" | "date" | "url";
+export type TextFieldType =
+  "text" | "email" | "password" | "tel" | "number" | "date" | "url";
 export const text: TextFieldType = "text";
 export const email: TextFieldType = "email";
 export const password: TextFieldType = "password";
@@ -22,7 +23,7 @@ export type Props = UnboundProps & {
   name: string;
   state: Ref<string>;
   touch: () => void;
-}
+};
 
 const props = defineProps<Props>();
 const hasErrors = (): boolean => {
@@ -36,7 +37,10 @@ const hasErrors = (): boolean => {
     v-model="props.state.value"
     :type="props.type || 'text'"
     :placeholder="props.placeholder || ''"
-    :class="{ error: props.isValid === false || hasErrors(), success: props.isValid === true }"
+    :class="{
+      error: props.isValid === false || hasErrors(),
+      success: props.isValid === true,
+    }"
     @blur="props.touch()"
   />
 </template>

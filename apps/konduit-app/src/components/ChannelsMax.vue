@@ -22,11 +22,16 @@ const { currentCurrency, toCurrentCurrency } = useFx();
 const amount = computed(() => {
   if (!konduitConsumer.value) return PossibleAmount.fromLovelace("unknown-yet");
   const consumer = konduitConsumer.value as AppKonduitConsumer;
-  const capacity: Lovelace = consumer.maximumCapacity?.lovelace ?? Lovelace.zero;
+  const capacity: Lovelace =
+    consumer.maximumCapacity?.lovelace ?? Lovelace.zero;
   const capacityInCurrent = toCurrentCurrency(AdaAmount.fromLovelace(capacity));
   return capacityInCurrent.match(
-    amount => amount,
-    _err => ({ symbol: currentCurrency.value, value: "unknown-yet" } as PossibleAmount)
+    (amount) => amount,
+    (_err) =>
+      ({
+        symbol: currentCurrency.value,
+        value: "unknown-yet",
+      }) as PossibleAmount,
   );
 });
 </script>
@@ -35,10 +40,16 @@ const amount = computed(() => {
   <div class="channels-total">
     <FancyAmount :amount="amount">
       <template #subscript>
-        <template v-if="activeChannels.length == 0">No active channels</template>
+        <template v-if="activeChannels.length == 0"
+          >No active channels</template
+        >
         <!-- FIXME: Connect help messages -->
-        <template v-if="activeChannels.length == 1">Effective channel capacity <Info /></template>
-        <template v-if="activeChannels.length > 1">Largest effective capacity <Info /></template>
+        <template v-if="activeChannels.length == 1"
+          >Effective channel capacity <Info
+        /></template>
+        <template v-if="activeChannels.length > 1"
+          >Largest effective capacity <Info
+        /></template>
       </template>
     </FancyAmount>
   </div>

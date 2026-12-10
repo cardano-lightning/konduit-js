@@ -1,5 +1,9 @@
 import { HexString } from "@konduit/codec/hexString";
-import { AddressBech32, type PublicNetwork, TxHash } from "@konduit/konduit-consumer/cardano";
+import {
+  AddressBech32,
+  type PublicNetwork,
+  TxHash,
+} from "@konduit/konduit-consumer/cardano";
 
 export namespace CardanoScan {
   const rootUrl = (network: PublicNetwork) => {
@@ -11,15 +15,20 @@ export namespace CardanoScan {
       case "Preview":
         return "https://preview.cardanoscan.io";
     }
-  }
-  export const mkAddressPageUrl = (network: PublicNetwork, addressBech32: AddressBech32) => {
+  };
+  export const mkAddressPageUrl = (
+    network: PublicNetwork,
+    addressBech32: AddressBech32,
+  ) => {
     const url = rootUrl(network) + "/address/" + addressBech32;
     return url;
-  }
-  export const mkTransactionPageUrl = (network: PublicNetwork, transactionHash: TxHash) => {
+  };
+  export const mkTransactionPageUrl = (
+    network: PublicNetwork,
+    transactionHash: TxHash,
+  ) => {
     const txHashHex = HexString.fromUint8Array(transactionHash);
     const url = rootUrl(network) + "/transaction/" + txHashHex;
     return url;
-  }
-};
-
+  };
+}

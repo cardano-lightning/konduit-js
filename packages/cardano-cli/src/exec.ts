@@ -1,12 +1,13 @@
 import { err, ok, type Result } from "neverthrow";
 import { execSync } from "node:child_process";
-import { Json } from '@konduit/codec/json';
+import { Json } from "@konduit/codec/json";
 import type { JsonDeserialiser, JsonError } from "@konduit/codec/json/codecs";
 import type { Tagged } from "type-fest";
 
 export type Path = Tagged<string, "Path">;
 
-export type CliArg = [string, string | number | boolean | undefined | bigint] | string;
+export type CliArg =
+  [string, string | number | boolean | undefined | bigint] | string;
 export type CliArgs = CliArg[];
 
 export type CommandError = {
@@ -20,51 +21,63 @@ export namespace CommandError {
   export const fromExecError = (e: any): Result<CommandError, any> => {
     if (e.status !== undefined || e.code !== undefined) {
       return ok({
-        stderr: e.stderr?.toString() || '',
-        stdout: e.stdout?.toString() || '',
+        stderr: e.stderr?.toString() || "",
+        stdout: e.stdout?.toString() || "",
         status: BigInt(e.status ?? e.code),
         type: "CommandError",
       });
     }
     return err(e);
-  }
+  };
 }
 
-export function runCommand(command: string, debug: boolean = false): Result<string, CommandError> {
-  if(debug) {
+export function runCommand(
+  command: string,
+  debug: boolean = false,
+): Result<string, CommandError> {
+  if (debug) {
     console.debug(`Running command: ${command}`);
   }
   try {
     // stderr is captured (not inherited) so that a failing command does not
     // spray its output over the caller's console — the error carries it.
-    return ok(execSync(command, { stdio: ["ignore", "pipe", "pipe"] }).toString().trim());
+    return ok(
+      execSync(command, { stdio: ["ignore", "pipe", "pipe"] })
+        .toString()
+        .trim(),
+    );
   } catch (e: any) {
     return CommandError.fromExecError(e).match(
-      cmdErr => err(cmdErr),
-      origErr => { throw origErr }
+      (cmdErr) => err(cmdErr),
+      (origErr) => {
+        throw origErr;
+      },
     );
   }
 }
 
 // FIXME: We should replace internal casting with a proper codec.
 // Till then we use this unsafe approach.
-export function runCommandJson(command: string, debug = false): Result<Json, CommandError | string> {
-  return runCommand(command, debug).andThen(jsonStr => {
-    if(debug) {
+export function runCommandJson(
+  command: string,
+  debug = false,
+): Result<Json, CommandError | string> {
+  return runCommand(command, debug).andThen((jsonStr) => {
+    if (debug) {
       console.debug(`Parsing cmd output: ${jsonStr}`);
     }
-    return Json.fromString(jsonStr)
+    return Json.fromString(jsonStr);
   });
 }
 
 export function runCommandJsonTyped<T>(
   command: string,
   deserialiser: JsonDeserialiser<T>,
-  debug: boolean = false
+  debug: boolean = false,
 ): Result<T, CommandError | JsonError> {
   return runCommand(command, debug)
     .andThen((str) => {
-      if(debug) {
+      if (debug) {
         console.debug(`Parsing cmd output: ${str}`);
       }
       return Json.fromString(str);
@@ -72,24 +85,21 @@ export function runCommandJsonTyped<T>(
     .andThen(deserialiser);
 }
 
-export function buildCliCommand(
-  program: string,
-  args: CliArgs
-): string {
+export function buildCliCommand(program: string, args: CliArgs): string {
   const parts: string[] = [program];
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (typeof arg === 'string') {
+    if (typeof arg === "string") {
       parts.push(arg);
       continue;
     }
     const [key, value] = arg;
     if (value === undefined || value === null) continue;
-    if (typeof value === 'boolean') {
+    if (typeof value === "boolean") {
       if (value) parts.push(key);
-    } else if (typeof value === 'number') {
+    } else if (typeof value === "number") {
       parts.push(key, String(value));
-    } else if (typeof value === 'bigint') {
+    } else if (typeof value === "bigint") {
       parts.push(key, value.toString());
     } else {
       // FIXME: paluh: this should use `execFileSync` with an argument
@@ -99,7 +109,7 @@ export function buildCliCommand(
       parts.push(key, shellQuote(String(value)));
     }
   }
-  return parts.join(' ');
+  return parts.join(" ");
 }
 
 // Wrap @str@ in single quotes for the shell, escaping any embedded
@@ -121,7 +131,7 @@ export function execCli(
 
 export function execCliJson(
   program: string,
-  args: CliArgs
+  args: CliArgs,
 ): Result<Json, CommandError | string> {
   const cmd = buildCliCommand(program, args);
   return runCommandJson(cmd);

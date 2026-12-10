@@ -101,7 +101,8 @@
     "build": "tsc --build",
     "build:package": "tsc --build tsconfig.src.json",
     "prepack": "yarn build:package",
-    "test": "vitest"
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "type": "module",
   "version": "0.0.0"

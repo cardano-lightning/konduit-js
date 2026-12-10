@@ -1,16 +1,22 @@
-import { CborAdditionalInfo, CborInitialByte, CborMajorType, CborSimpleValue, CborTag } from './core.js'
+import {
+  CborAdditionalInfo,
+  CborInitialByte,
+  CborMajorType,
+  CborSimpleValue,
+  CborTag,
+} from "./core.js";
 import type { Float16 } from "../Float16.js";
 import * as float16 from "../Float16.js";
 import type { Result } from "neverthrow";
 import { ok, err } from "neverthrow";
-import type { JsonError } from '../json/codecs.js';
-import { unsafeUnwrap } from '../neverthrow.js';
+import type { JsonError } from "../json/codecs.js";
+import { unsafeUnwrap } from "../neverthrow.js";
 import * as u8a from "../uint8Array.js";
 
 const _okNull = ok(null);
 
 // Constants
-const UNEXPECTED_END_OF_BUFFER_MSG = 'Unexpected end of buffer';
+const UNEXPECTED_END_OF_BUFFER_MSG = "Unexpected end of buffer";
 
 /** Specifies the state of a CborReader instance. */
 export enum CborReaderState {
@@ -70,7 +76,7 @@ export enum CborReaderState {
   Boolean,
 
   /** Indicates that the reader has completed reading a full CBOR document. */
-  Finished
+  Finished,
 }
 
 /** The stack frame to keep track of nested item data. */
@@ -102,7 +108,7 @@ export class CborReader {
       currentKeyOffset: null,
       frameOffset: 0,
       itemsRead: 0,
-      type: null
+      type: null,
     };
   }
 
@@ -113,7 +119,7 @@ export class CborReader {
    */
   peekState(): Result<CborReaderState, JsonError> {
     if (this.#cachedState === CborReaderState.Undefined) {
-      return this.#peekStateCore().map(state => {
+      return this.#peekStateCore().map((state) => {
         this.#cachedState = state;
         return state;
       });
@@ -147,12 +153,12 @@ export class CborReader {
     const loop = (currDepth: number): Result<null, JsonError> => {
       return this.#skipNextNode(currDepth).match(
         (depth: number) => {
-          if(depth > 0) {
+          if (depth > 0) {
             return loop(depth);
           }
           return _okNull;
         },
-        (e) => err(e)
+        (e) => err(e),
       );
     };
     return loop(0).map(() => {
@@ -162,19 +168,25 @@ export class CborReader {
 
   /** Reads the next data item as the start of an array (major type 4). */
   readStartArray(): Result<number | null, JsonError> {
-    return this.#peekInitialByte(CborMajorType.Array).andThen((header: CborInitialByte) => {
-      if (header.getAdditionalInfo() === CborAdditionalInfo.IndefiniteLength) {
-        this.#advanceBuffer(1);
-        this.#pushDataItem(CborMajorType.Array);
-        return _okNull;
-      }
-      const buffer = this.#getRemainingBytes();
-      return CborReader.#peekDefiniteLength(header, buffer).map(({ length, bytesRead }) => {
-        this.#advanceBuffer(bytesRead);
-        this.#pushDataItem(CborMajorType.Array, length);
-        return length;
-      });
-    });
+    return this.#peekInitialByte(CborMajorType.Array).andThen(
+      (header: CborInitialByte) => {
+        if (
+          header.getAdditionalInfo() === CborAdditionalInfo.IndefiniteLength
+        ) {
+          this.#advanceBuffer(1);
+          this.#pushDataItem(CborMajorType.Array);
+          return _okNull;
+        }
+        const buffer = this.#getRemainingBytes();
+        return CborReader.#peekDefiniteLength(header, buffer).map(
+          ({ length, bytesRead }) => {
+            this.#advanceBuffer(bytesRead);
+            this.#pushDataItem(CborMajorType.Array, length);
+            return length;
+          },
+        );
+      },
+    );
   }
 
   /** Reads the end of an array (major type 4). */
@@ -184,11 +196,10 @@ export class CborReader {
         .andThen(() => this.#popDataItem(CborMajorType.Array))
         .andThen(() => this.#advanceBufferAndDataItemCounters(1));
     }
-    return this.#popDataItem(CborMajorType.Array)
-      .map(() => {
-        this.#advanceDataItemCounters();
-        return null;
-      });
+    return this.#popDataItem(CborMajorType.Array).map(() => {
+      this.#advanceDataItemCounters();
+      return null;
+    });
   }
 
   /**
@@ -198,8 +209,9 @@ export class CborReader {
    */
   readInt(): Result<bigint, JsonError> {
     return this.#peekSignedInteger().andThen(({ signedInt, bytesRead }) => {
-      return this.#advanceBufferAndDataItemCounters(bytesRead)
-        .map(() => signedInt);
+      return this.#advanceBufferAndDataItemCounters(bytesRead).map(
+        () => signedInt,
+      );
     });
   }
 
@@ -210,8 +222,9 @@ export class CborReader {
    */
   readUInt(): Result<bigint, JsonError> {
     return this.#peekUnsignedInteger().andThen(({ unsignedInt, bytesRead }) => {
-      return this.#advanceBufferAndDataItemCounters(bytesRead)
-        .map(() => unsignedInt);
+      return this.#advanceBufferAndDataItemCounters(bytesRead).map(
+        () => unsignedInt,
+      );
     });
   }
 
@@ -221,31 +234,41 @@ export class CborReader {
    * @returns The decoded double value.
    */
   readDouble(): Result<number, JsonError> {
-    return this.#peekInitialByte(CborMajorType.Simple).andThen((header: CborInitialByte) => {
-      const remainingBytes = this.#getRemainingBytes();
-      switch (header.getAdditionalInfo()) {
-        case CborAdditionalInfo.Additional16BitData: {
-          return this.#ensureReadCapacity(3).andThen(() => {
-            const result = float16.toNumber(remainingBytes.slice(1) as Float16);
-            return this.#advanceBufferAndDataItemCounters(3).map(() => result);
-          });
+    return this.#peekInitialByte(CborMajorType.Simple).andThen(
+      (header: CborInitialByte) => {
+        const remainingBytes = this.#getRemainingBytes();
+        switch (header.getAdditionalInfo()) {
+          case CborAdditionalInfo.Additional16BitData: {
+            return this.#ensureReadCapacity(3).andThen(() => {
+              const result = float16.toNumber(
+                remainingBytes.slice(1) as Float16,
+              );
+              return this.#advanceBufferAndDataItemCounters(3).map(
+                () => result,
+              );
+            });
+          }
+          case CborAdditionalInfo.Additional32BitData: {
+            return this.#ensureReadCapacity(5).andThen(() => {
+              const result = u8a.readFloat32BE(remainingBytes, 1);
+              return this.#advanceBufferAndDataItemCounters(5).map(
+                () => result,
+              );
+            });
+          }
+          case CborAdditionalInfo.Additional64BitData: {
+            return this.#ensureReadCapacity(9).andThen(() => {
+              const result = u8a.readFloat64BE(remainingBytes, 1);
+              return this.#advanceBufferAndDataItemCounters(9).map(
+                () => result,
+              );
+            });
+          }
+          default:
+            return err("Not a float encoding");
         }
-        case CborAdditionalInfo.Additional32BitData: {
-          return this.#ensureReadCapacity(5).andThen(() => {
-            const result = u8a.readFloat32BE(remainingBytes, 1);
-            return this.#advanceBufferAndDataItemCounters(5).map(() => result);
-          });
-        }
-        case CborAdditionalInfo.Additional64BitData: {
-          return this.#ensureReadCapacity(9).andThen(() => {
-            const result = u8a.readFloat64BE(remainingBytes, 1);
-            return this.#advanceBufferAndDataItemCounters(9).map(() => result);
-          });
-        }
-      default:
-        return err('Not a float encoding');
-      }
-    });
+      },
+    );
   }
 
   /**
@@ -254,18 +277,30 @@ export class CborReader {
    * @returns The decoded CBOR simple value.
    */
   readSimpleValue(): Result<CborSimpleValue, JsonError> {
-    return this.#peekInitialByte(CborMajorType.Simple).andThen((header: CborInitialByte) => {
-      if ((header.getInitialByte() & CborInitialByte.AdditionalInformationMask) < CborAdditionalInfo.Additional8BitData) {
-        return this.#advanceBufferAndDataItemCounters(1).map(() => header.getAdditionalInfo().valueOf() as CborSimpleValue);
-      }
-      if (header.getAdditionalInfo() === CborAdditionalInfo.Additional8BitData) {
-        return this.#ensureReadCapacity(2).andThen(() => {
-          const value = this.#data[this.#offset + 1];
-          return this.#advanceBufferAndDataItemCounters(2).map(() => value as CborSimpleValue);
-        });
-      }
-      return err('Not a simple value encoding');
-    });
+    return this.#peekInitialByte(CborMajorType.Simple).andThen(
+      (header: CborInitialByte) => {
+        if (
+          (header.getInitialByte() &
+            CborInitialByte.AdditionalInformationMask) <
+          CborAdditionalInfo.Additional8BitData
+        ) {
+          return this.#advanceBufferAndDataItemCounters(1).map(
+            () => header.getAdditionalInfo().valueOf() as CborSimpleValue,
+          );
+        }
+        if (
+          header.getAdditionalInfo() === CborAdditionalInfo.Additional8BitData
+        ) {
+          return this.#ensureReadCapacity(2).andThen(() => {
+            const value = this.#data[this.#offset + 1];
+            return this.#advanceBufferAndDataItemCounters(2).map(
+              () => value as CborSimpleValue,
+            );
+          });
+        }
+        return err("Not a simple value encoding");
+      },
+    );
   }
 
   /**
@@ -274,11 +309,18 @@ export class CborReader {
    * @returns An unsigned integer denoting -1 minus the integer.
    */
   readCborNegativeIntegerRepresentation() {
-    return this.#peekInitialByte(CborMajorType.NegativeInteger).map((header: CborInitialByte) => {
-      return CborReader.#decodeUnsignedInteger(header, this.#getRemainingBytes()).map(({ unsignedInt, bytesRead }) => {
-        return this.#advanceBufferAndDataItemCounters(bytesRead).map(() => unsignedInt);
-      });
-    });
+    return this.#peekInitialByte(CborMajorType.NegativeInteger).map(
+      (header: CborInitialByte) => {
+        return CborReader.#decodeUnsignedInteger(
+          header,
+          this.#getRemainingBytes(),
+        ).map(({ unsignedInt, bytesRead }) => {
+          return this.#advanceBufferAndDataItemCounters(bytesRead).map(
+            () => unsignedInt,
+          );
+        });
+      },
+    );
   }
 
   /**
@@ -292,33 +334,40 @@ export class CborReader {
    * must be consumed by successive calls to readInt32 and readTextString.
    */
   readStartMap(): Result<number | null, JsonError> {
-    return this.#peekInitialByte(CborMajorType.Map).andThen((header: CborInitialByte) => {
-      if (header.getAdditionalInfo() === CborAdditionalInfo.IndefiniteLength) {
-        return this.#advanceBuffer(1).map(() => {
-          this.#pushDataItem(CborMajorType.Map);
-          this.#currentFrame.currentKeyOffset = this.#offset;
-          return null;
-        });
-      } else {
-        const buffer = this.#getRemainingBytes();
-
-        return CborReader.#peekDefiniteLength(header, buffer).andThen(result => {
-          if (2 * result.length > buffer.length - result.bytesRead)
-            return err('Definite length exceeds buffer size');
-          return this.#advanceBuffer(result.bytesRead).map(() => {
-            this.#pushDataItem(CborMajorType.Map, 2 * result.length);
-            return result.length;
+    return this.#peekInitialByte(CborMajorType.Map).andThen(
+      (header: CborInitialByte) => {
+        if (
+          header.getAdditionalInfo() === CborAdditionalInfo.IndefiniteLength
+        ) {
+          return this.#advanceBuffer(1).map(() => {
+            this.#pushDataItem(CborMajorType.Map);
+            this.#currentFrame.currentKeyOffset = this.#offset;
+            return null;
           });
-        });
-      }
-    });
+        } else {
+          const buffer = this.#getRemainingBytes();
+
+          return CborReader.#peekDefiniteLength(header, buffer).andThen(
+            (result) => {
+              if (2 * result.length > buffer.length - result.bytesRead)
+                return err("Definite length exceeds buffer size");
+              return this.#advanceBuffer(result.bytesRead).map(() => {
+                this.#pushDataItem(CborMajorType.Map, 2 * result.length);
+                return result.length;
+              });
+            },
+          );
+        }
+      },
+    );
   }
 
   /** Reads the end of a map (major type 5). */
   readEndMap(): Result<null, JsonError> {
     if (this.#currentFrame.definiteLength === undefined) {
       return this.#validateNextByteIsBreakByte().andThen(() => {
-        if (this.#currentFrame.itemsRead % 2 !== 0) return err('Key missing value');
+        if (this.#currentFrame.itemsRead % 2 !== 0)
+          return err("Key missing value");
         this.#popDataItem(CborMajorType.Map);
         return this.#advanceBufferAndDataItemCounters(1);
       });
@@ -335,34 +384,44 @@ export class CborReader {
    * @returns The decoded value.
    */
   readBoolean(): Result<boolean, JsonError> {
-    return this.#peekInitialByte(CborMajorType.Simple).andThen((header: CborInitialByte) => {
-      const val = header.getAdditionalInfo();
-      if (val !== CborAdditionalInfo.AdditionalTrue && val !== CborAdditionalInfo.AdditionalFalse)
-        return err('Not a boolean encoding');
-      const result = val === CborAdditionalInfo.AdditionalTrue;
-      return this.#advanceBufferAndDataItemCounters(1).map(() => result);
-    });
+    return this.#peekInitialByte(CborMajorType.Simple).andThen(
+      (header: CborInitialByte) => {
+        const val = header.getAdditionalInfo();
+        if (
+          val !== CborAdditionalInfo.AdditionalTrue &&
+          val !== CborAdditionalInfo.AdditionalFalse
+        )
+          return err("Not a boolean encoding");
+        const result = val === CborAdditionalInfo.AdditionalTrue;
+        return this.#advanceBufferAndDataItemCounters(1).map(() => result);
+      },
+    );
   }
 
   /** Reads the next data item as a null value (major type 7). */
   readNull(): Result<null, JsonError> {
-    return this.#peekInitialByte(CborMajorType.Simple).andThen((header: CborInitialByte) => {
-      const val = header.getAdditionalInfo();
-      if (val !== CborAdditionalInfo.AdditionalNull) return err('Not a null encoding');
-      return this.#advanceBufferAndDataItemCounters(1);
-    });
+    return this.#peekInitialByte(CborMajorType.Simple).andThen(
+      (header: CborInitialByte) => {
+        const val = header.getAdditionalInfo();
+        if (val !== CborAdditionalInfo.AdditionalNull)
+          return err("Not a null encoding");
+        return this.#advanceBufferAndDataItemCounters(1);
+      },
+    );
   }
 
   /** Reads the next data item as the start of an indefinite-length byte string (major type 2). */
   readStartIndefiniteLengthByteString(): Result<null, JsonError> {
-    return this.#peekInitialByte(CborMajorType.ByteString).andThen((header: CborInitialByte) => {
-      if (header.getAdditionalInfo() !== CborAdditionalInfo.IndefiniteLength)
-        return err('Not indefinite length string');
-      return this.#advanceBuffer(1).map(() => {
-        this.#pushDataItem(CborMajorType.ByteString);
-        return null;
-      });
-    });
+    return this.#peekInitialByte(CborMajorType.ByteString).andThen(
+      (header: CborInitialByte) => {
+        if (header.getAdditionalInfo() !== CborAdditionalInfo.IndefiniteLength)
+          return err("Not indefinite length string");
+        return this.#advanceBuffer(1).map(() => {
+          this.#pushDataItem(CborMajorType.ByteString);
+          return null;
+        });
+      },
+    );
   }
 
   /** Ends reading an indefinite-length byte string (major type 2). */
@@ -380,20 +439,32 @@ export class CborReader {
    * Remark: The method accepts indefinite length strings, which it concatenates to a single string.
    */
   readByteString(): Result<Uint8Array, JsonError> {
-    return this.#peekInitialByte(CborMajorType.ByteString).andThen((header: CborInitialByte) => {
-      if (header.getAdditionalInfo() === CborAdditionalInfo.IndefiniteLength) {
-        return this.#readIndefiniteLengthByteStringConcatenated(CborMajorType.ByteString).andThen(({ val, encodingLength }) => {
-          return this.#advanceBufferAndDataItemCounters(encodingLength).map(() => val);
-        });
-      }
-      const buffer = this.#getRemainingBytes();
-      return CborReader.#peekDefiniteLength(header, buffer).andThen(result => {
-        const { length, bytesRead } = result;
-        return this.#ensureReadCapacity(bytesRead + length)
-          .andThen(() => this.#advanceBufferAndDataItemCounters(bytesRead + length))
-          .map(() => buffer.slice(bytesRead, bytesRead + length));
-        });
-    });
+    return this.#peekInitialByte(CborMajorType.ByteString).andThen(
+      (header: CborInitialByte) => {
+        if (
+          header.getAdditionalInfo() === CborAdditionalInfo.IndefiniteLength
+        ) {
+          return this.#readIndefiniteLengthByteStringConcatenated(
+            CborMajorType.ByteString,
+          ).andThen(({ val, encodingLength }) => {
+            return this.#advanceBufferAndDataItemCounters(encodingLength).map(
+              () => val,
+            );
+          });
+        }
+        const buffer = this.#getRemainingBytes();
+        return CborReader.#peekDefiniteLength(header, buffer).andThen(
+          (result) => {
+            const { length, bytesRead } = result;
+            return this.#ensureReadCapacity(bytesRead + length)
+              .andThen(() =>
+                this.#advanceBufferAndDataItemCounters(bytesRead + length),
+              )
+              .map(() => buffer.slice(bytesRead, bytesRead + length));
+          },
+        );
+      },
+    );
   }
 
   /**
@@ -404,31 +475,42 @@ export class CborReader {
    * Remark: The method accepts indefinite length strings, which it concatenates to a single string.
    */
   readDefiniteLengthByteString(): Result<Uint8Array, JsonError> {
-    return this.#peekInitialByte(CborMajorType.ByteString)
-      .andThen((header: CborInitialByte) => {
-        if (header.getAdditionalInfo() === CborAdditionalInfo.IndefiniteLength) {
-          return err('Expected definite length array and got indefinite length');
+    return this.#peekInitialByte(CborMajorType.ByteString).andThen(
+      (header: CborInitialByte) => {
+        if (
+          header.getAdditionalInfo() === CborAdditionalInfo.IndefiniteLength
+        ) {
+          return err(
+            "Expected definite length array and got indefinite length",
+          );
         }
         const buffer = this.#getRemainingBytes();
-        return CborReader.#peekDefiniteLength(header, buffer).andThen(result => {
-          const { length, bytesRead } = result;
-          return this.#ensureReadCapacity(bytesRead + length).andThen(() => {
-            return this.#advanceBufferAndDataItemCounters(bytesRead + length).map(() => buffer.slice(bytesRead, bytesRead + length));
-          });
-        });
-      });
+        return CborReader.#peekDefiniteLength(header, buffer).andThen(
+          (result) => {
+            const { length, bytesRead } = result;
+            return this.#ensureReadCapacity(bytesRead + length).andThen(() => {
+              return this.#advanceBufferAndDataItemCounters(
+                bytesRead + length,
+              ).map(() => buffer.slice(bytesRead, bytesRead + length));
+            });
+          },
+        );
+      },
+    );
   }
 
   /** Reads the next data item as the start of an indefinite-length UTF-8 text string (major type 3). */
   readStartIndefiniteLengthTextString(): Result<null, JsonError> {
-    return this.#peekInitialByte(CborMajorType.Utf8String).andThen((header: CborInitialByte) => {
-      if (header.getAdditionalInfo() !== CborAdditionalInfo.IndefiniteLength)
-        return err('Not indefinite length string');
+    return this.#peekInitialByte(CborMajorType.Utf8String).andThen(
+      (header: CborInitialByte) => {
+        if (header.getAdditionalInfo() !== CborAdditionalInfo.IndefiniteLength)
+          return err("Not indefinite length string");
 
-      this.#advanceBuffer(1);
-      this.#pushDataItem(CborMajorType.Utf8String);
-      return _okNull;
-    });
+        this.#advanceBuffer(1);
+        this.#pushDataItem(CborMajorType.Utf8String);
+        return _okNull;
+      },
+    );
   }
 
   /** Ends reading an indefinite-length UTF-8 text string (major type 3). */
@@ -446,21 +528,34 @@ export class CborReader {
    * Remark: The method accepts indefinite length strings, which it concatenates to a single string.
    */
   readTextString(): Result<string, JsonError> {
-    return this.#peekInitialByte(CborMajorType.Utf8String).andThen((header: CborInitialByte) => {
-      if (header.getAdditionalInfo() === CborAdditionalInfo.IndefiniteLength) {
-        return this.#readIndefiniteLengthByteStringConcatenated(CborMajorType.Utf8String)
-            .andThen(({ val, encodingLength }) => {
-              return this.#advanceBufferAndDataItemCounters(encodingLength).map(() => u8a.fromUtf8(val));
-            });
-      }
+    return this.#peekInitialByte(CborMajorType.Utf8String).andThen(
+      (header: CborInitialByte) => {
+        if (
+          header.getAdditionalInfo() === CborAdditionalInfo.IndefiniteLength
+        ) {
+          return this.#readIndefiniteLengthByteStringConcatenated(
+            CborMajorType.Utf8String,
+          ).andThen(({ val, encodingLength }) => {
+            return this.#advanceBufferAndDataItemCounters(encodingLength).map(
+              () => u8a.fromUtf8(val),
+            );
+          });
+        }
 
-      const buffer = this.#getRemainingBytes();
-      return CborReader.#peekDefiniteLength(header, buffer).andThen(({ length, bytesRead }) => {
-        return this.#ensureReadCapacity(bytesRead + length)
-          .andThen(() => this.#advanceBufferAndDataItemCounters(bytesRead + length))
-          .map(() => u8a.fromUtf8(buffer.slice(bytesRead, bytesRead + length)));
-      });
-    });
+        const buffer = this.#getRemainingBytes();
+        return CborReader.#peekDefiniteLength(header, buffer).andThen(
+          ({ length, bytesRead }) => {
+            return this.#ensureReadCapacity(bytesRead + length)
+              .andThen(() =>
+                this.#advanceBufferAndDataItemCounters(bytesRead + length),
+              )
+              .map(() =>
+                u8a.fromUtf8(buffer.slice(bytesRead, bytesRead + length)),
+              );
+          },
+        );
+      },
+    );
   }
 
   /**
@@ -471,18 +566,29 @@ export class CborReader {
    * Remark: The method accepts indefinite length strings, which it concatenates to a single string.
    */
   readDefiniteLengthTextString(): Result<string, JsonError> {
-    return this.#peekInitialByte(CborMajorType.Utf8String).andThen((header: CborInitialByte) => {
-      if (header.getAdditionalInfo() === CborAdditionalInfo.IndefiniteLength) {
-        return err('Expected definite length string and got indefinite length');
-      }
-      const buffer = this.#getRemainingBytes();
-      return CborReader.#peekDefiniteLength(header, buffer).andThen(({ length, bytesRead }) => {
-        return this.#ensureReadCapacity(bytesRead + length).andThen(() => {
-          return this.#advanceBufferAndDataItemCounters(bytesRead + length)
-            .map(() => u8a.fromUtf8(buffer.slice(bytesRead, bytesRead + length)));
-        });
-      });
-    });
+    return this.#peekInitialByte(CborMajorType.Utf8String).andThen(
+      (header: CborInitialByte) => {
+        if (
+          header.getAdditionalInfo() === CborAdditionalInfo.IndefiniteLength
+        ) {
+          return err(
+            "Expected definite length string and got indefinite length",
+          );
+        }
+        const buffer = this.#getRemainingBytes();
+        return CborReader.#peekDefiniteLength(header, buffer).andThen(
+          ({ length, bytesRead }) => {
+            return this.#ensureReadCapacity(bytesRead + length).andThen(() => {
+              return this.#advanceBufferAndDataItemCounters(
+                bytesRead + length,
+              ).map(() =>
+                u8a.fromUtf8(buffer.slice(bytesRead, bytesRead + length)),
+              );
+            });
+          },
+        );
+      },
+    );
   }
 
   /**
@@ -504,7 +610,7 @@ export class CborReader {
    * @returns The decoded value.
    */
   peekTag(): Result<CborTag, JsonError> {
-    return this.#peekTagCore().map(r => r.tag);
+    return this.#peekTagCore().map((r) => r.tag);
   }
 
   // Private methods.
@@ -516,16 +622,22 @@ export class CborReader {
    * @returns The next initial byte.
    */
   // eslint-disable-next-line complexity
-  #peekInitialByte(expectedType?: CborMajorType): Result<CborInitialByte, JsonError> {
+  #peekInitialByte(
+    expectedType?: CborMajorType,
+  ): Result<CborInitialByte, JsonError> {
     if (
       this.#currentFrame.definiteLength !== undefined &&
       this.#currentFrame.definiteLength - this.#currentFrame.itemsRead === 0
     )
-      return err('No more data items to read');
+      return err("No more data items to read");
 
     if (this.#offset === this.#data.length) {
-      if (this.#currentFrame.type === null && this.#currentFrame.definiteLength === undefined && this.#offset > 0)
-        return err('End of root-level. No more data items to read');
+      if (
+        this.#currentFrame.type === null &&
+        this.#currentFrame.definiteLength === undefined &&
+        this.#offset > 0
+      )
+        return err("End of root-level. No more data items to read");
 
       return err(UNEXPECTED_END_OF_BUFFER_MSG);
     }
@@ -539,21 +651,23 @@ export class CborReader {
         // 1) Definite-length string chunks of the same major type OR
         // 2) a break byte denoting the end of the indefinite-length string context.
         if (
-          nextByte.getInitialByte() === CborInitialByte.IndefiniteLengthBreakByte ||
+          nextByte.getInitialByte() ===
+            CborInitialByte.IndefiniteLengthBreakByte ||
           (nextByte.getMajorType() === this.#currentFrame.type &&
-            nextByte.getAdditionalInfo() !== CborAdditionalInfo.IndefiniteLength)
+            nextByte.getAdditionalInfo() !==
+              CborAdditionalInfo.IndefiniteLength)
         ) {
           break;
         }
 
         return err(
-          `Indefinite length string contains invalid data item, ${nextByte.getMajorType()}`
+          `Indefinite length string contains invalid data item, ${nextByte.getMajorType()}`,
         );
     }
 
     if (expectedType && expectedType !== nextByte.getMajorType())
       return err(
-        `Major type mismatch, expected type ${expectedType} but got ${nextByte.getMajorType()}`
+        `Major type mismatch, expected type ${expectedType} but got ${nextByte.getMajorType()}`,
       );
 
     return ok(nextByte);
@@ -566,12 +680,18 @@ export class CborReader {
    * @param expectedType If an expected type is given, the method will throw in the event of a major type mismatch.
    * @returns The next initial byte.
    */
-  static #peekNextInitialByte(buffer: Uint8Array, expectedType?: CborMajorType): Result<CborInitialByte, JsonError> {
+  static #peekNextInitialByte(
+    buffer: Uint8Array,
+    expectedType?: CborMajorType,
+  ): Result<CborInitialByte, JsonError> {
     return CborReader.ensureReadCapacityInArray(buffer, 1).andThen(() => {
       const header = CborInitialByte.from(buffer[0]!);
 
-      if (header.getInitialByte() !== CborInitialByte.IndefiniteLengthBreakByte && header.getMajorType() !== expectedType)
-        return err('Indefinite length string contains invalid data item');
+      if (
+        header.getInitialByte() !== CborInitialByte.IndefiniteLengthBreakByte &&
+        header.getMajorType() !== expectedType
+      )
+        return err("Indefinite length string contains invalid data item");
 
       return ok(header);
     });
@@ -579,9 +699,9 @@ export class CborReader {
 
   /** Checks whether the next initial byte is a break byte. */
   #validateNextByteIsBreakByte(): Result<null, JsonError> {
-    return this.#peekInitialByte().andThen(result => {
+    return this.#peekInitialByte().andThen((result) => {
       if (result.getInitialByte() !== CborInitialByte.IndefiniteLengthBreakByte)
-        return err('Not at end of indefinite length data item');
+        return err("Not at end of indefinite length data item");
       return _okNull;
     });
   }
@@ -598,7 +718,7 @@ export class CborReader {
       definiteLength: this.#currentFrame.definiteLength,
       frameOffset: this.#currentFrame.frameOffset,
       itemsRead: this.#currentFrame.itemsRead,
-      type: this.#currentFrame.type
+      type: this.#currentFrame.type,
     };
 
     this.#nestedItems.push(frame);
@@ -618,20 +738,20 @@ export class CborReader {
    */
   #popDataItem(expectedType: CborMajorType): Result<null, JsonError> {
     if (this.#currentFrame.type === null || this.#nestedItems.length <= 0)
-      return err('Is at root context');
+      return err("Is at root context");
 
     if (expectedType !== this.#currentFrame.type)
       return err(
-        `Pop major type mismatch, expected ${expectedType} but got ${this.#currentFrame.type}`
+        `Pop major type mismatch, expected ${expectedType} but got ${this.#currentFrame.type}`,
       );
 
     if (
       this.#currentFrame.definiteLength !== undefined &&
       this.#currentFrame.definiteLength - this.#currentFrame.itemsRead > 0
     )
-      return err('Not at end of definite length data item');
+      return err("Not at end of definite length data item");
 
-    if (this.#isTagContext) return err('Tag not followed by value');
+    if (this.#isTagContext) return err("Tag not followed by value");
 
     const frame = this.#nestedItems.pop();
     this.#restoreStackFrame(frame!);
@@ -673,7 +793,8 @@ export class CborReader {
    * @param length The number of bytes to advance the buffer.
    */
   #advanceBuffer(length: number): Result<null, JsonError> {
-    if (this.#offset + length > this.#data.length) return err('Buffer offset out of bounds');
+    if (this.#offset + length > this.#data.length)
+      return err("Buffer offset out of bounds");
     this.#offset += length;
     this.#cachedState = CborReaderState.Undefined;
     return _okNull;
@@ -704,7 +825,10 @@ export class CborReader {
    * @param data The array to read the bytes from.
    * @param bytesToRead The number of bytes to read.
    */
-  static ensureReadCapacityInArray(data: Uint8Array, bytesToRead: number): Result<null, JsonError> {
+  static ensureReadCapacityInArray(
+    data: Uint8Array,
+    bytesToRead: number,
+  ): Result<null, JsonError> {
     if (data.length < bytesToRead) {
       return err(UNEXPECTED_END_OF_BUFFER_MSG);
     }
@@ -731,12 +855,15 @@ export class CborReader {
         case CborMajorType.Map:
           return ok(CborReaderState.EndMap);
         default:
-          return err('Invalid CBOR major type pushed to stack.');
+          return err("Invalid CBOR major type pushed to stack.");
       }
     }
 
     if (this.#offset === this.#data.length) {
-      if (this.#currentFrame.type === null && this.#currentFrame.definiteLength === undefined) {
+      if (
+        this.#currentFrame.type === null &&
+        this.#currentFrame.definiteLength === undefined
+      ) {
         return ok(CborReaderState.Finished);
       }
 
@@ -746,16 +873,18 @@ export class CborReader {
     // peek the next initial byte
     const initialByte = CborInitialByte.from(this.#data[this.#offset]!);
 
-    if (initialByte.getInitialByte() === CborInitialByte.IndefiniteLengthBreakByte) {
+    if (
+      initialByte.getInitialByte() === CborInitialByte.IndefiniteLengthBreakByte
+    ) {
       if (this.#isTagContext) {
-        return err('Tag not followed by value');
+        return err("Tag not followed by value");
       }
 
       if (this.#currentFrame.definiteLength === undefined) {
         switch (this.#currentFrame.type) {
           case null:
             // found a break byte at the end of a root-level data item sequence
-            return err('Unexpected break byte');
+            return err("Unexpected break byte");
           case CborMajorType.ByteString:
             return ok(CborReaderState.EndIndefiniteLengthByteString);
           case CborMajorType.Utf8String:
@@ -763,25 +892,29 @@ export class CborReader {
           case CborMajorType.Array:
             return ok(CborReaderState.EndArray);
           case CborMajorType.Map: {
-            if (this.#currentFrame.itemsRead % 2 === 0) return ok(CborReaderState.EndMap);
+            if (this.#currentFrame.itemsRead % 2 === 0)
+              return ok(CborReaderState.EndMap);
 
-            return err('Key missing value');
+            return err("Key missing value");
           }
           default:
-            return err('Invalid CBOR major type pushed to stack.');
+            return err("Invalid CBOR major type pushed to stack.");
         }
       } else {
-        return err('Unexpected break byte');
+        return err("Unexpected break byte");
       }
     }
 
-    if (this.#currentFrame.type !== null && this.#currentFrame.definiteLength !== null) {
+    if (
+      this.#currentFrame.type !== null &&
+      this.#currentFrame.definiteLength !== null
+    ) {
       // is at indefinite-length nested data item
       switch (this.#currentFrame.type) {
         case CborMajorType.ByteString:
         case CborMajorType.Utf8String:
           if (initialByte.getMajorType() !== this.#currentFrame.type) {
-            return err('Indefinite length string contains invalid data item');
+            return err("Indefinite length string contains invalid data item");
           }
           break;
       }
@@ -793,11 +926,13 @@ export class CborReader {
       case CborMajorType.NegativeInteger:
         return ok(CborReaderState.NegativeInteger);
       case CborMajorType.ByteString:
-        return initialByte.getAdditionalInfo() === CborAdditionalInfo.IndefiniteLength
+        return initialByte.getAdditionalInfo() ===
+          CborAdditionalInfo.IndefiniteLength
           ? ok(CborReaderState.StartIndefiniteLengthByteString)
           : ok(CborReaderState.ByteString);
       case CborMajorType.Utf8String:
-        return initialByte.getAdditionalInfo() === CborAdditionalInfo.IndefiniteLength
+        return initialByte.getAdditionalInfo() ===
+          CborAdditionalInfo.IndefiniteLength
           ? ok(CborReaderState.StartIndefiniteLengthTextString)
           : ok(CborReaderState.TextString);
       case CborMajorType.Array:
@@ -807,9 +942,13 @@ export class CborReader {
       case CborMajorType.Tag:
         return ok(CborReaderState.Tag);
       case CborMajorType.Simple:
-        return ok(CborReader.mapSimpleValueDataToReaderState(initialByte.getAdditionalInfo()));
+        return ok(
+          CborReader.mapSimpleValueDataToReaderState(
+            initialByte.getAdditionalInfo(),
+          ),
+        );
       default:
-        return err('Invalid CBOR major type.');
+        return err("Invalid CBOR major type.");
     }
   }
 
@@ -818,7 +957,9 @@ export class CborReader {
    *
    * @param value The value.
    */
-  static mapSimpleValueDataToReaderState(value: CborAdditionalInfo): CborReaderState {
+  static mapSimpleValueDataToReaderState(
+    value: CborAdditionalInfo,
+  ): CborReaderState {
     // https://tools.ietf.org/html/rfc7049#section-2.3
     switch (value) {
       case CborAdditionalInfo.AdditionalNull:
@@ -844,10 +985,15 @@ export class CborReader {
    * @param data The data stream.
    * @returns An object with the definite length and the bytes read.
    */
-  static #peekDefiniteLength(header: CborInitialByte, data: Uint8Array): Result<{ length: number; bytesRead: number }, JsonError> {
-    return CborReader.#decodeUnsignedInteger(header, data).map(({ unsignedInt: length, bytesRead }) => {
-      return { bytesRead, length: Number(length) };
-    });
+  static #peekDefiniteLength(
+    header: CborInitialByte,
+    data: Uint8Array,
+  ): Result<{ length: number; bytesRead: number }, JsonError> {
+    return CborReader.#decodeUnsignedInteger(header, data).map(
+      ({ unsignedInt: length, bytesRead }) => {
+        return { bytesRead, length: Number(length) };
+      },
+    );
   }
 
   /**
@@ -855,21 +1001,24 @@ export class CborReader {
    *
    * @returns An object with the unsigned int and the bytes read.
    */
-  #peekUnsignedInteger(): Result<{ unsignedInt: bigint; bytesRead: number }, JsonError> {
+  #peekUnsignedInteger(): Result<
+    { unsignedInt: bigint; bytesRead: number },
+    JsonError
+  > {
     return this.#peekInitialByte().andThen((header: CborInitialByte) => {
       switch (header.getMajorType()) {
         case CborMajorType.UnsignedInteger: {
           return CborReader.#decodeUnsignedInteger(
             header,
-            this.#getRemainingBytes()
+            this.#getRemainingBytes(),
           );
         }
         case CborMajorType.NegativeInteger: {
-          return err('Integer overflow');
+          return err("Integer overflow");
         }
         default:
           return err(
-            `Reader type mismatch, expected ${CborMajorType.UnsignedInteger} but got ${header.getMajorType()}`
+            `Reader type mismatch, expected ${CborMajorType.UnsignedInteger} but got ${header.getMajorType()}`,
           );
       }
     });
@@ -880,20 +1029,25 @@ export class CborReader {
    *
    * @returns An object with the signed int and the bytes read.
    */
-  #peekSignedInteger(): Result<{ signedInt: bigint; bytesRead: number }, JsonError> {
+  #peekSignedInteger(): Result<
+    { signedInt: bigint; bytesRead: number },
+    JsonError
+  > {
     return this.#peekInitialByte().andThen((header: CborInitialByte) => {
-
       switch (header.getMajorType()) {
         case CborMajorType.UnsignedInteger: {
           return CborReader.#decodeUnsignedInteger(
             header,
-            this.#getRemainingBytes()
+            this.#getRemainingBytes(),
           ).map(({ unsignedInt: signedInt, bytesRead }) => {
             return { bytesRead, signedInt: BigInt(signedInt) };
           });
         }
         case CborMajorType.NegativeInteger: {
-          return CborReader.#decodeUnsignedInteger(header, this.#getRemainingBytes()).map(({ unsignedInt, bytesRead }) => {
+          return CborReader.#decodeUnsignedInteger(
+            header,
+            this.#getRemainingBytes(),
+          ).map(({ unsignedInt, bytesRead }) => {
             return { bytesRead, signedInt: BigInt(-1) - unsignedInt };
           });
         }
@@ -901,7 +1055,7 @@ export class CborReader {
           return err(
             `Reader type mismatch, expected ${CborMajorType.UnsignedInteger} or ${
               CborMajorType.NegativeInteger
-            } but got ${header.getMajorType()}`
+            } but got ${header.getMajorType()}`,
           );
       }
     });
@@ -913,33 +1067,48 @@ export class CborReader {
    * @param type The type of the indefinite array.
    * @returns The concatenated array.
    */
-  #readIndefiniteLengthByteStringConcatenated(type: CborMajorType): Result<{ val: Uint8Array; encodingLength: number; }, JsonError> {
+  #readIndefiniteLengthByteStringConcatenated(
+    type: CborMajorType,
+  ): Result<{ val: Uint8Array; encodingLength: number }, JsonError> {
     const data = this.#getRemainingBytes();
     let concat: Uint8Array = new Uint8Array(0);
     let encodingLength = 0;
 
     let i = 1; // skip the indefinite-length initial byte
 
-    let initialByteWrapped = CborReader.#peekNextInitialByte(data.slice(i), type);
+    let initialByteWrapped = CborReader.#peekNextInitialByte(
+      data.slice(i),
+      type,
+    );
     // FIXME: Ugly shortcasts down below :-(
-    if(initialByteWrapped.isErr()) return initialByteWrapped.mapErr(err => err) as any;
+    if (initialByteWrapped.isErr())
+      return initialByteWrapped.mapErr((err) => err) as any;
     let nextInitialByte = unsafeUnwrap(initialByteWrapped);
 
-    while (nextInitialByte.getInitialByte() !== CborInitialByte.IndefiniteLengthBreakByte) {
-      const res = CborReader.#peekDefiniteLength(nextInitialByte, data.slice(i));
-      if(res.isErr()) {
+    while (
+      nextInitialByte.getInitialByte() !==
+      CborInitialByte.IndefiniteLengthBreakByte
+    ) {
+      const res = CborReader.#peekDefiniteLength(
+        nextInitialByte,
+        data.slice(i),
+      );
+      if (res.isErr()) {
         return res as any;
-      };
+      }
       const { length: chunkLength, bytesRead } = unsafeUnwrap(res);
       const payloadSize = bytesRead + Number(chunkLength);
 
-      const chunk = data.slice(i + (payloadSize - chunkLength), i + payloadSize);
+      const chunk = data.slice(
+        i + (payloadSize - chunkLength),
+        i + payloadSize,
+      );
       concat = u8a.concat([concat, chunk]);
 
       i += payloadSize;
 
       initialByteWrapped = CborReader.#peekNextInitialByte(data.slice(i), type);
-      if(initialByteWrapped.isErr()) return initialByteWrapped as any;
+      if (initialByteWrapped.isErr()) return initialByteWrapped as any;
       nextInitialByte = unsafeUnwrap(initialByteWrapped);
     }
     encodingLength = i + 1; // include the break byte
@@ -952,11 +1121,16 @@ export class CborReader {
    * @returns the Core tag and the bytes that would be consumed from the stream.
    */
   #peekTagCore(): Result<{ tag: CborTag; bytesRead: number }, JsonError> {
-    return this.#peekInitialByte(CborMajorType.Tag).andThen((header: CborInitialByte) => {
-      return CborReader.#decodeUnsignedInteger(header, this.#getRemainingBytes())
-    }).map(({ unsignedInt: result, bytesRead }) => {
-      return { bytesRead, tag: Number(result) as CborTag };
-    });
+    return this.#peekInitialByte(CborMajorType.Tag)
+      .andThen((header: CborInitialByte) => {
+        return CborReader.#decodeUnsignedInteger(
+          header,
+          this.#getRemainingBytes(),
+        );
+      })
+      .map(({ unsignedInt: result, bytesRead }) => {
+        return { bytesRead, tag: Number(result) as CborTag };
+      });
   }
 
   /**
@@ -967,9 +1141,18 @@ export class CborReader {
    * @param header The header byte.
    * @param data the data.
    */
-  static #decodeUnsignedInteger(header: CborInitialByte, data: Uint8Array): Result<{ unsignedInt: bigint; bytesRead: number }, JsonError> {
-    if ((header.getInitialByte() & CborInitialByte.AdditionalInformationMask) < CborAdditionalInfo.Additional8BitData)
-      return ok({ bytesRead: 1, unsignedInt: BigInt(header.getAdditionalInfo()) });
+  static #decodeUnsignedInteger(
+    header: CborInitialByte,
+    data: Uint8Array,
+  ): Result<{ unsignedInt: bigint; bytesRead: number }, JsonError> {
+    if (
+      (header.getInitialByte() & CborInitialByte.AdditionalInformationMask) <
+      CborAdditionalInfo.Additional8BitData
+    )
+      return ok({
+        bytesRead: 1,
+        unsignedInt: BigInt(header.getAdditionalInfo()),
+      });
 
     switch (header.getAdditionalInfo()) {
       case CborAdditionalInfo.Additional8BitData: {
@@ -1001,7 +1184,7 @@ export class CborReader {
         });
       }
       default:
-        return err('Invalid integer encoding');
+        return err("Invalid integer encoding");
     }
   }
 
@@ -1018,11 +1201,14 @@ export class CborReader {
     let depth = initialDepth;
 
     // peek, skipping any tags we might encounter
-    while ((stateWrapped = this.#peekStateCore()).isOk() && (state = unsafeUnwrap(stateWrapped)) === CborReaderState.Tag) {
+    while (
+      (stateWrapped = this.#peekStateCore()).isOk() &&
+      (state = unsafeUnwrap(stateWrapped)) === CborReaderState.Tag
+    ) {
       var tag = this.readTag();
-      if(tag.isErr()) return tag;
+      if (tag.isErr()) return tag;
     }
-    if(stateWrapped.isErr()) return stateWrapped;
+    if (stateWrapped.isErr()) return stateWrapped;
     state = unsafeUnwrap(stateWrapped);
 
     switch (state) {
@@ -1044,7 +1230,7 @@ export class CborReader {
         if (depth === 0) return err(`Skip invalid state: ${state}`);
         return this.readEndIndefiniteLengthTextString().map(() => depth--);
       case CborReaderState.StartArray:
-        return  this.readStartArray().map(() => depth++);
+        return this.readStartArray().map(() => depth++);
       case CborReaderState.EndArray:
         if (depth === 0) return err(`Skip invalid state: ${state}`);
         return this.readEndArray().map(() => depth--);

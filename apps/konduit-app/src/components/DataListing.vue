@@ -8,7 +8,7 @@ export type RowConfig = DataRowProps | "separator";
 
 export type Props = {
   rows: RowConfig[];
-}
+};
 const props = defineProps<Props>();
 </script>
 
@@ -24,7 +24,9 @@ const props = defineProps<Props>();
       <Hr v-else class="separator" :subtle="true" />
     </template>
   </dl>
-  <slot v-else name="empty"><MissingDataPlaceholder>Nothing to show yet.</MissingDataPlaceholder></slot>
+  <slot v-else name="empty"
+    ><MissingDataPlaceholder>Nothing to show yet.</MissingDataPlaceholder></slot
+  >
 </template>
 
 <style scoped>

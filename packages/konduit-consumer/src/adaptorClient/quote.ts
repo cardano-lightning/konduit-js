@@ -11,16 +11,15 @@ import type { InvoiceString } from "@konduit/bln/invoice/bolt11";
 
 // We use the naming convention from the server
 export type QuoteBody =
-  | { amount: Millisatoshi; payee: PayeePubKey }
-  | InvoiceString // Contains "raw" bolt11 string
+  { amount: Millisatoshi; payee: PayeePubKey } | InvoiceString; // Contains "raw" bolt11 string
 
 export const json2QuoteBodySerialiser = (body: QuoteBody): Json => {
-  if (typeof body === "string") return { "Bolt11": body };
+  if (typeof body === "string") return { Bolt11: body };
   return {
-    "Simple": {
+    Simple: {
       amount_msat: json2MillisatoshiCodec.serialise(body.amount),
-      payee: json2PayeePubKeyCodec.serialise(body.payee)
-    }
+      payee: json2PayeePubKeyCodec.serialise(body.payee),
+    },
   };
 };
 
@@ -40,7 +39,7 @@ export namespace Quote {
     } else {
       return quote2;
     }
-  }
+  };
 }
 
 export const json2QuoteCodec: JsonCodec<Quote> = codec.rmap(
@@ -62,6 +61,4 @@ export const json2QuoteCodec: JsonCodec<Quote> = codec.rmap(
     relative_timeout: quoteResponse.relativeTimeout,
     routing_fee: quoteResponse.routingFee,
   }),
-)
-
-
+);

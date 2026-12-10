@@ -14,10 +14,7 @@ import {
   json2BooleanCodec,
   type JsonCodec,
 } from "@konduit/codec/json/codecs";
-import {
-  json2MillisatoshiCodec,
-  type Millisatoshi,
-} from "./asset.js";
+import { json2MillisatoshiCodec, type Millisatoshi } from "./asset.js";
 import * as codec from "@konduit/codec";
 import * as uint8Array from "@konduit/codec/uint8Array";
 import { string2NumberCodec } from "@konduit/codec/urlquery/codecs/sync";
@@ -25,14 +22,18 @@ import {
   NonNegativeInt,
   number2IntCodec,
 } from "@konduit/codec/integers/smallish";
-import { json2NonNegativeBigIntCodec, json2NonNegativeBigIntThroughStringCodec, NonNegativeBigInt } from "@konduit/codec/integers/big";
 import {
-  decodedInvoice2InvoiceDeserialiser,
-  type Invoice,
-} from "./bolt11.js";
+  json2NonNegativeBigIntCodec,
+  json2NonNegativeBigIntThroughStringCodec,
+  NonNegativeBigInt,
+} from "@konduit/codec/integers/big";
+import { decodedInvoice2InvoiceDeserialiser, type Invoice } from "./bolt11.js";
 import { bolt11 } from "@konduit/bln";
 import type { Json } from "@konduit/codec/json";
-import { string2UrlQueryCodec, type UrlQuery } from "@konduit/codec/urlquery/ast";
+import {
+  string2UrlQueryCodec,
+  type UrlQuery,
+} from "@konduit/codec/urlquery/ast";
 import { HexString } from "@konduit/codec/hexString";
 
 export type LndConfig = {
@@ -95,21 +96,22 @@ export type GraphRoutesHop = {
   total_amt_msat: NonNegativeBigInt;
 };
 
-export const json2GraphRoutesHopCodec: JsonCodec<GraphRoutesHop> = jsonCodecs.objectOf({
-  amt_to_forward: json2NonNegativeBigIntThroughStringCodec,
-  amt_to_forward_msat: json2NonNegativeBigIntThroughStringCodec,
-  blinding_point: uint8Array.json2Uint8ArrayThroughBase64Codec,
-  encrypted_data: uint8Array.json2Uint8ArrayThroughBase64Codec,
-  metadata: uint8Array.json2Uint8ArrayThroughBase64Codec,
-  chan_capacity: json2NonNegativeBigIntThroughStringCodec,
-  chan_id: json2NonNegativeBigIntThroughStringCodec,
-  expiry: json2NonNegativeBigIntCodec,
-  fee: json2NonNegativeBigIntThroughStringCodec,
-  fee_msat: json2NonNegativeBigIntThroughStringCodec,
-  pub_key: uint8Array.jsonCodec,
-  tlv_payload: json2BooleanCodec,
-  total_amt_msat: json2NonNegativeBigIntThroughStringCodec,
-});
+export const json2GraphRoutesHopCodec: JsonCodec<GraphRoutesHop> =
+  jsonCodecs.objectOf({
+    amt_to_forward: json2NonNegativeBigIntThroughStringCodec,
+    amt_to_forward_msat: json2NonNegativeBigIntThroughStringCodec,
+    blinding_point: uint8Array.json2Uint8ArrayThroughBase64Codec,
+    encrypted_data: uint8Array.json2Uint8ArrayThroughBase64Codec,
+    metadata: uint8Array.json2Uint8ArrayThroughBase64Codec,
+    chan_capacity: json2NonNegativeBigIntThroughStringCodec,
+    chan_id: json2NonNegativeBigIntThroughStringCodec,
+    expiry: json2NonNegativeBigIntCodec,
+    fee: json2NonNegativeBigIntThroughStringCodec,
+    fee_msat: json2NonNegativeBigIntThroughStringCodec,
+    pub_key: uint8Array.jsonCodec,
+    tlv_payload: json2BooleanCodec,
+    total_amt_msat: json2NonNegativeBigIntThroughStringCodec,
+  });
 
 export type GraphRoutesRoute = {
   custom_channel_data: string;
@@ -133,15 +135,14 @@ const json2GraphRouteCodec: JsonCodec<GraphRoutesRoute> = jsonCodecs.objectOf({
   total_time_lock: NonNegativeInt.jsonCodec,
 });
 
-
-
 export type GraphRoutesResponse = {
   routes: GraphRoutesRoute[];
 };
 
-export const json2GraphRoutesCodec: JsonCodec<GraphRoutesResponse> = jsonCodecs.objectOf({
-  routes: jsonCodecs.arrayOf(json2GraphRouteCodec),
-});
+export const json2GraphRoutesCodec: JsonCodec<GraphRoutesResponse> =
+  jsonCodecs.objectOf({
+    routes: jsonCodecs.arrayOf(json2GraphRouteCodec),
+  });
 
 export type PaymentsFailureChannelUpdate = {
   base_fee: NonNegativeInt;
@@ -157,19 +158,20 @@ export type PaymentsFailureChannelUpdate = {
   timestamp: NonNegativeInt;
 };
 
-export const json2PaymentsFailureChannelUpdateCodec: JsonCodec<PaymentsFailureChannelUpdate> = jsonCodecs.objectOf({
-  base_fee: NonNegativeInt.jsonCodec,
-  chain_hash: json2StringCodec,
-  chan_id: json2NonNegativeBigIntThroughStringCodec,
-  channel_flags: NonNegativeInt.jsonCodec,
-  fee_rate: NonNegativeInt.jsonCodec,
-  htlc_maximum_msat: json2NonNegativeBigIntThroughStringCodec,
-  htlc_minimum_msat: json2NonNegativeBigIntThroughStringCodec,
-  message_flags: NonNegativeInt.jsonCodec,
-  signature: json2StringCodec,
-  time_lock_delta: NonNegativeInt.jsonCodec,
-  timestamp: NonNegativeInt.jsonCodec,
-});
+export const json2PaymentsFailureChannelUpdateCodec: JsonCodec<PaymentsFailureChannelUpdate> =
+  jsonCodecs.objectOf({
+    base_fee: NonNegativeInt.jsonCodec,
+    chain_hash: json2StringCodec,
+    chan_id: json2NonNegativeBigIntThroughStringCodec,
+    channel_flags: NonNegativeInt.jsonCodec,
+    fee_rate: NonNegativeInt.jsonCodec,
+    htlc_maximum_msat: json2NonNegativeBigIntThroughStringCodec,
+    htlc_minimum_msat: json2NonNegativeBigIntThroughStringCodec,
+    message_flags: NonNegativeInt.jsonCodec,
+    signature: json2StringCodec,
+    time_lock_delta: NonNegativeInt.jsonCodec,
+    timestamp: NonNegativeInt.jsonCodec,
+  });
 
 export type PaymentsFailure = {
   code: string;
@@ -180,24 +182,26 @@ export type PaymentsFailure = {
   index: NonNegativeInt;
 };
 
-export const json2PaymentsFailureCodec: JsonCodec<PaymentsFailure> = jsonCodecs.objectOf({
-  code: json2StringCodec,
-  channel_update: jsonCodecs.optional(json2PaymentsFailureChannelUpdateCodec),
-  htlc_msat: json2StringCodec,
-  onion_sha_256: json2StringCodec,
-  cltv_expiry: NonNegativeInt.jsonCodec,
-  index: NonNegativeInt.jsonCodec,
-});
+export const json2PaymentsFailureCodec: JsonCodec<PaymentsFailure> =
+  jsonCodecs.objectOf({
+    code: json2StringCodec,
+    channel_update: jsonCodecs.optional(json2PaymentsFailureChannelUpdateCodec),
+    htlc_msat: json2StringCodec,
+    onion_sha_256: json2StringCodec,
+    cltv_expiry: NonNegativeInt.jsonCodec,
+    index: NonNegativeInt.jsonCodec,
+  });
 
 export type PaymentsMppRecord = {
   payment_addr: Uint8Array;
   total_amt_msat: NonNegativeBigInt;
 };
 
-export const json2PaymentsMppRecordCodec: JsonCodec<PaymentsMppRecord> = jsonCodecs.objectOf({
-  payment_addr: uint8Array.json2Uint8ArrayThroughBase64Codec,
-  total_amt_msat: json2NonNegativeBigIntThroughStringCodec,
-})
+export const json2PaymentsMppRecordCodec: JsonCodec<PaymentsMppRecord> =
+  jsonCodecs.objectOf({
+    payment_addr: uint8Array.json2Uint8ArrayThroughBase64Codec,
+    total_amt_msat: json2NonNegativeBigIntThroughStringCodec,
+  });
 
 export type PaymentsAmpRecord = {
   root_share: Uint8Array;
@@ -205,11 +209,12 @@ export type PaymentsAmpRecord = {
   child_index: NonNegativeInt;
 };
 
-const json2PaymentsAmpRecordCodec: JsonCodec<PaymentsAmpRecord> = jsonCodecs.objectOf({
-  root_share: uint8Array.json2Uint8ArrayThroughBase64Codec,
-  set_id: uint8Array.json2Uint8ArrayThroughBase64Codec,
-  child_index: NonNegativeInt.jsonCodec,
-});
+const json2PaymentsAmpRecordCodec: JsonCodec<PaymentsAmpRecord> =
+  jsonCodecs.objectOf({
+    root_share: uint8Array.json2Uint8ArrayThroughBase64Codec,
+    set_id: uint8Array.json2Uint8ArrayThroughBase64Codec,
+    child_index: NonNegativeInt.jsonCodec,
+  });
 
 export type PaymentsHop = {
   amp_record: PaymentsAmpRecord | undefined;
@@ -250,18 +255,19 @@ export type PaymentsRoute = {
   total_time_lock: NonNegativeInt;
 };
 
-export const json2PaymentsRouteCodec: JsonCodec<PaymentsRoute> = jsonCodecs.objectOf({
-  total_time_lock: NonNegativeInt.jsonCodec,
-  total_fees: json2NonNegativeBigIntThroughStringCodec,
-  total_amt: json2NonNegativeBigIntThroughStringCodec,
-  total_fees_msat: json2NonNegativeBigIntThroughStringCodec,
-  total_amt_msat: json2NonNegativeBigIntThroughStringCodec,
-  hops: jsonCodecs.arrayOf(json2PaymentsHopCodec)
-});
+export const json2PaymentsRouteCodec: JsonCodec<PaymentsRoute> =
+  jsonCodecs.objectOf({
+    total_time_lock: NonNegativeInt.jsonCodec,
+    total_fees: json2NonNegativeBigIntThroughStringCodec,
+    total_amt: json2NonNegativeBigIntThroughStringCodec,
+    total_fees_msat: json2NonNegativeBigIntThroughStringCodec,
+    total_amt_msat: json2NonNegativeBigIntThroughStringCodec,
+    hops: jsonCodecs.arrayOf(json2PaymentsHopCodec),
+  });
 
 export type PaymentsHtlcAttempt = {
-  attempt_id: NonNegativeBigInt,
-  attempt_time_ns: NonNegativeBigInt
+  attempt_id: NonNegativeBigInt;
+  attempt_time_ns: NonNegativeBigInt;
   failure: PaymentsFailure | undefined;
   preimage: Uint8Array | undefined;
   resolve_time_ns: NonNegativeBigInt;
@@ -269,15 +275,16 @@ export type PaymentsHtlcAttempt = {
   status: string; // FIXME: This should be probably something similar to send status
 };
 
-export const json2PaymentsHtlcAttemptCodec: JsonCodec<PaymentsHtlcAttempt> = jsonCodecs.objectOf({
-  attempt_id: json2NonNegativeBigIntThroughStringCodec,
-  attempt_time_ns: json2NonNegativeBigIntThroughStringCodec,
-  failure: jsonCodecs.optional(json2PaymentsFailureCodec),
-  preimage: jsonCodecs.optional(uint8Array.json2Uint8ArrayThroughBase64Codec),
-  resolve_time_ns: json2NonNegativeBigIntThroughStringCodec,
-  route: json2PaymentsRouteCodec,
-  status: json2StringCodec,
-});
+export const json2PaymentsHtlcAttemptCodec: JsonCodec<PaymentsHtlcAttempt> =
+  jsonCodecs.objectOf({
+    attempt_id: json2NonNegativeBigIntThroughStringCodec,
+    attempt_time_ns: json2NonNegativeBigIntThroughStringCodec,
+    failure: jsonCodecs.optional(json2PaymentsFailureCodec),
+    preimage: jsonCodecs.optional(uint8Array.json2Uint8ArrayThroughBase64Codec),
+    resolve_time_ns: json2NonNegativeBigIntThroughStringCodec,
+    route: json2PaymentsRouteCodec,
+    status: json2StringCodec,
+  });
 
 export type Payment = {
   creation_time_ns: NonNegativeBigInt;
@@ -307,7 +314,7 @@ export const json2PaymentCodec: JsonCodec<Payment> = jsonCodecs.objectOf({
   status: json2StringCodec,
   value_msat: json2NonNegativeBigIntThroughStringCodec,
   value_sat: json2NonNegativeBigIntThroughStringCodec,
-})
+});
 
 export type PaymentsResponse = {
   payments: Payment[];
@@ -316,13 +323,13 @@ export type PaymentsResponse = {
   total_num_payments: NonNegativeBigInt;
 };
 
-const json2PaymentsResponseCodec: JsonCodec<PaymentsResponse> = jsonCodecs.objectOf({
-  payments: jsonCodecs.arrayOf(json2PaymentCodec),
-  first_index_offset: json2NonNegativeBigIntThroughStringCodec,
-  last_index_offset: json2NonNegativeBigIntThroughStringCodec,
-  total_num_payments: json2NonNegativeBigIntThroughStringCodec,
-});
-
+const json2PaymentsResponseCodec: JsonCodec<PaymentsResponse> =
+  jsonCodecs.objectOf({
+    payments: jsonCodecs.arrayOf(json2PaymentCodec),
+    first_index_offset: json2NonNegativeBigIntThroughStringCodec,
+    last_index_offset: json2NonNegativeBigIntThroughStringCodec,
+    total_num_payments: json2NonNegativeBigIntThroughStringCodec,
+  });
 
 export type PaymentsQuery = {
   includeIncomplete: boolean;
@@ -336,17 +343,15 @@ export type PaymentsQuery = {
 
 const json2AddInvoiceResponseDeserialiser: JsonDeserialiser<AddInvoiceResponse> =
   codec.pipeDeserialisers(
-    jsonCodecs
-      .objectOf({
-        add_index: codec.pipe(
-          codec.pipe(json2StringCodec, string2NumberCodec),
-          codec.pipe(number2IntCodec, NonNegativeInt.intCodec),
-        ),
-        payment_addr: uint8Array.json2Uint8ArrayThroughBase64Codec,
-        payment_request: json2StringCodec,
-        r_hash: uint8Array.json2Uint8ArrayThroughBase64Codec,
-      })
-      .deserialise,
+    jsonCodecs.objectOf({
+      add_index: codec.pipe(
+        codec.pipe(json2StringCodec, string2NumberCodec),
+        codec.pipe(number2IntCodec, NonNegativeInt.intCodec),
+      ),
+      payment_addr: uint8Array.json2Uint8ArrayThroughBase64Codec,
+      payment_request: json2StringCodec,
+      r_hash: uint8Array.json2Uint8ArrayThroughBase64Codec,
+    }).deserialise,
     (obj) => {
       return bolt11
         .parse(obj.payment_request)
@@ -360,7 +365,7 @@ const json2AddInvoiceResponseDeserialiser: JsonDeserialiser<AddInvoiceResponse> 
             rHash: obj.r_hash,
           } as AddInvoiceResponse;
         });
-    }
+    },
   );
 
 const json2GetInfoCodec: JsonCodec<GetInfoResponse> = jsonCodecs.objectOf({
@@ -372,7 +377,7 @@ const json2GetInfoCodec: JsonCodec<GetInfoResponse> = jsonCodecs.objectOf({
     jsonCodecs.objectOf({
       chain: json2StringCodec,
       network: json2StringCodec,
-    })
+    }),
   ),
   color: json2StringCodec,
   commit_hash: json2StringCodec,
@@ -403,10 +408,11 @@ export type RouterSendDestination = {
   pubkey: Uint8Array | undefined;
 };
 
-const json2RouterSendDestinationCodec: JsonCodec<RouterSendDestination> = jsonCodecs.objectOf({
-  custom_records: jsonCodecs.optional(jsonCodecs.identityCodec),
-  pubkey: jsonCodecs.optional(uint8Array.jsonCodec),
-})
+const json2RouterSendDestinationCodec: JsonCodec<RouterSendDestination> =
+  jsonCodecs.objectOf({
+    custom_records: jsonCodecs.optional(jsonCodecs.identityCodec),
+    pubkey: jsonCodecs.optional(uint8Array.jsonCodec),
+  });
 
 export type RouterSendAmpRecord = {
   child_index: NonNegativeBigInt;
@@ -414,11 +420,12 @@ export type RouterSendAmpRecord = {
   set_id: Uint8Array;
 };
 
-const json2RouterSendAmpRecordCodec: JsonCodec<RouterSendAmpRecord> = jsonCodecs.objectOf({
-  child_index: json2NonNegativeBigIntCodec,
-  root_share: uint8Array.json2Uint8ArrayThroughBase64Codec,
-  set_id: uint8Array.json2Uint8ArrayThroughBase64Codec,
-});
+const json2RouterSendAmpRecordCodec: JsonCodec<RouterSendAmpRecord> =
+  jsonCodecs.objectOf({
+    child_index: json2NonNegativeBigIntCodec,
+    root_share: uint8Array.json2Uint8ArrayThroughBase64Codec,
+    set_id: uint8Array.json2Uint8ArrayThroughBase64Codec,
+  });
 
 export type RouterSendRequest = {
   allow_self_payment: boolean | undefined;
@@ -433,66 +440,73 @@ export type RouterSendRequest = {
   timeout_seconds: NonNegativeInt | undefined;
 };
 
-export const json2RouterSendRequestCodec: JsonCodec<RouterSendRequest> = jsonCodecs.objectOf({
-  allow_self_payment: jsonCodecs.optional(json2BooleanCodec),
-  amp: jsonCodecs.optional(json2RouterSendAmpRecordCodec),
-  amt_msat: jsonCodecs.optional(json2NonNegativeBigIntThroughStringCodec),
-  cltv_limit: jsonCodecs.optional(NonNegativeInt.jsonCodec),
-  dest: jsonCodecs.optional(json2RouterSendDestinationCodec),
-  fee_limit_msat: jsonCodecs.optional(json2NonNegativeBigIntThroughStringCodec),
-  last_hop_pubkey: jsonCodecs.optional(uint8Array.jsonCodec),
-  outgoing_chan_ids: jsonCodecs.optional(
-    jsonCodecs.arrayOf(json2NonNegativeBigIntThroughStringCodec)
-  ),
-  payment_request: jsonCodecs.optional(json2StringCodec),
-  timeout_seconds: jsonCodecs.optional(NonNegativeInt.jsonCodec),
-});
+export const json2RouterSendRequestCodec: JsonCodec<RouterSendRequest> =
+  jsonCodecs.objectOf({
+    allow_self_payment: jsonCodecs.optional(json2BooleanCodec),
+    amp: jsonCodecs.optional(json2RouterSendAmpRecordCodec),
+    amt_msat: jsonCodecs.optional(json2NonNegativeBigIntThroughStringCodec),
+    cltv_limit: jsonCodecs.optional(NonNegativeInt.jsonCodec),
+    dest: jsonCodecs.optional(json2RouterSendDestinationCodec),
+    fee_limit_msat: jsonCodecs.optional(
+      json2NonNegativeBigIntThroughStringCodec,
+    ),
+    last_hop_pubkey: jsonCodecs.optional(uint8Array.jsonCodec),
+    outgoing_chan_ids: jsonCodecs.optional(
+      jsonCodecs.arrayOf(json2NonNegativeBigIntThroughStringCodec),
+    ),
+    payment_request: jsonCodecs.optional(json2StringCodec),
+    timeout_seconds: jsonCodecs.optional(NonNegativeInt.jsonCodec),
+  });
 
 export type RouterSendFailureReason =
   | "FAILURE_REASON_ERROR"
   | "FAILURE_REASON_NONE"
   | "FAILURE_REASON_NO_ROUTE"
-  | "FAILURE_REASON_TIMEOUT"
+  | "FAILURE_REASON_TIMEOUT";
 
-export const json2RouterSendFailureReasonCodec: JsonCodec<RouterSendFailureReason> = jsonCodecs.altJsonCodecs(
-  [ jsonCodecs.constant("FAILURE_REASON_ERROR" as RouterSendFailureReason),
-    jsonCodecs.constant("FAILURE_REASON_NONE" as RouterSendFailureReason),
-    jsonCodecs.constant("FAILURE_REASON_NO_ROUTE" as RouterSendFailureReason),
-    jsonCodecs.constant("FAILURE_REASON_TIMEOUT" as RouterSendFailureReason),
-  ],
-  (serError, serNone, serNoRoute, serTimeout) => (reason: RouterSendFailureReason) => {
-    switch (reason) {
-      case "FAILURE_REASON_ERROR":
-        return serError(reason);
-      case "FAILURE_REASON_NONE":
-        return serNone(reason);
-      case "FAILURE_REASON_NO_ROUTE":
-        return serNoRoute(reason);
-      case "FAILURE_REASON_TIMEOUT":
-        return serTimeout(reason);
-    }
-  }
-);
+export const json2RouterSendFailureReasonCodec: JsonCodec<RouterSendFailureReason> =
+  jsonCodecs.altJsonCodecs(
+    [
+      jsonCodecs.constant("FAILURE_REASON_ERROR" as RouterSendFailureReason),
+      jsonCodecs.constant("FAILURE_REASON_NONE" as RouterSendFailureReason),
+      jsonCodecs.constant("FAILURE_REASON_NO_ROUTE" as RouterSendFailureReason),
+      jsonCodecs.constant("FAILURE_REASON_TIMEOUT" as RouterSendFailureReason),
+    ],
+    (serError, serNone, serNoRoute, serTimeout) =>
+      (reason: RouterSendFailureReason) => {
+        switch (reason) {
+          case "FAILURE_REASON_ERROR":
+            return serError(reason);
+          case "FAILURE_REASON_NONE":
+            return serNone(reason);
+          case "FAILURE_REASON_NO_ROUTE":
+            return serNoRoute(reason);
+          case "FAILURE_REASON_TIMEOUT":
+            return serTimeout(reason);
+        }
+      },
+  );
 
 export type RouterSendStatus = "IN_FLIGHT" | "SUCCEEDED" | "FAILED";
 
-export const json2RouterSendStatusCodec: JsonCodec<RouterSendStatus> = jsonCodecs.altJsonCodecs(
-  [ jsonCodecs.constant("IN_FLIGHT" as RouterSendStatus),
-    jsonCodecs.constant("SUCCEEDED" as RouterSendStatus),
-    jsonCodecs.constant("FAILED" as RouterSendStatus),
-  ],
-  (serInFlight, serSucceeded, serFailed) => (status: RouterSendStatus) => {
-    switch (status) {
-      case "IN_FLIGHT":
-        return serInFlight(status);
-      case "SUCCEEDED":
-        return serSucceeded(status);
-      case "FAILED":
-        return serFailed(status);
-    }
-  }
-);
-
+export const json2RouterSendStatusCodec: JsonCodec<RouterSendStatus> =
+  jsonCodecs.altJsonCodecs(
+    [
+      jsonCodecs.constant("IN_FLIGHT" as RouterSendStatus),
+      jsonCodecs.constant("SUCCEEDED" as RouterSendStatus),
+      jsonCodecs.constant("FAILED" as RouterSendStatus),
+    ],
+    (serInFlight, serSucceeded, serFailed) => (status: RouterSendStatus) => {
+      switch (status) {
+        case "IN_FLIGHT":
+          return serInFlight(status);
+        case "SUCCEEDED":
+          return serSucceeded(status);
+        case "FAILED":
+          return serFailed(status);
+      }
+    },
+  );
 
 export type RouterSendHtlcHop = {
   chan_id: NonNegativeBigInt;
@@ -544,16 +558,17 @@ export type RouterSendRoute = {
   custom_channel_data: string;
 };
 
-const json2RouterSendRouteCodec: JsonCodec<RouterSendRoute> = jsonCodecs.objectOf({
-  total_time_lock: NonNegativeInt.jsonCodec,
-  total_fees: json2NonNegativeBigIntThroughStringCodec,
-  total_amt: json2NonNegativeBigIntThroughStringCodec,
-  hops: jsonCodecs.arrayOf(json2RouterSendHtlcHopCodec),
-  total_fees_msat: json2NonNegativeBigIntThroughStringCodec,
-  total_amt_msat: json2NonNegativeBigIntThroughStringCodec,
-  first_hop_amount_msat: json2NonNegativeBigIntThroughStringCodec,
-  custom_channel_data: json2StringCodec,
-});
+const json2RouterSendRouteCodec: JsonCodec<RouterSendRoute> =
+  jsonCodecs.objectOf({
+    total_time_lock: NonNegativeInt.jsonCodec,
+    total_fees: json2NonNegativeBigIntThroughStringCodec,
+    total_amt: json2NonNegativeBigIntThroughStringCodec,
+    hops: jsonCodecs.arrayOf(json2RouterSendHtlcHopCodec),
+    total_fees_msat: json2NonNegativeBigIntThroughStringCodec,
+    total_amt_msat: json2NonNegativeBigIntThroughStringCodec,
+    first_hop_amount_msat: json2NonNegativeBigIntThroughStringCodec,
+    custom_channel_data: json2StringCodec,
+  });
 
 export type RouterSendHtlcAttempt = {
   attempt_id: NonNegativeBigInt;
@@ -565,15 +580,16 @@ export type RouterSendHtlcAttempt = {
   status: RouterSendStatus;
 };
 
-const json2RouterSendHtlcAttemptCodec: JsonCodec<RouterSendHtlcAttempt> = jsonCodecs.objectOf({
-  attempt_id: json2NonNegativeBigIntThroughStringCodec,
-  attempt_time_ns: json2NonNegativeBigIntThroughStringCodec,
-  failure: jsonCodecs.optional(json2PaymentsFailureCodec),
-  preimage: uint8Array.json2Uint8ArrayThroughBase64Codec,
-  resolve_time_ns: json2NonNegativeBigIntThroughStringCodec,
-  route: json2RouterSendRouteCodec,
-  status: json2RouterSendStatusCodec,
-});
+const json2RouterSendHtlcAttemptCodec: JsonCodec<RouterSendHtlcAttempt> =
+  jsonCodecs.objectOf({
+    attempt_id: json2NonNegativeBigIntThroughStringCodec,
+    attempt_time_ns: json2NonNegativeBigIntThroughStringCodec,
+    failure: jsonCodecs.optional(json2PaymentsFailureCodec),
+    preimage: uint8Array.json2Uint8ArrayThroughBase64Codec,
+    resolve_time_ns: json2NonNegativeBigIntThroughStringCodec,
+    route: json2RouterSendRouteCodec,
+    status: json2RouterSendStatusCodec,
+  });
 
 export type RouterSendPayment = {
   payment_hash: Uint8Array;
@@ -594,24 +610,25 @@ export type RouterSendPayment = {
   first_hop_custom_records: Json;
 };
 
-export const json2RouterSendPaymentCodec: JsonCodec<RouterSendPayment> = jsonCodecs.objectOf({
-  payment_hash: uint8Array.jsonCodec,
-  value: json2NonNegativeBigIntThroughStringCodec,
-  creation_date: json2NonNegativeBigIntThroughStringCodec,
-  fee: json2NonNegativeBigIntThroughStringCodec,
-  payment_preimage: uint8Array.jsonCodec,
-  value_sat: json2NonNegativeBigIntThroughStringCodec,
-  value_msat: json2NonNegativeBigIntThroughStringCodec,
-  payment_request: json2StringCodec,
-  status: json2RouterSendStatusCodec,
-  fee_sat: json2NonNegativeBigIntThroughStringCodec,
-  fee_msat: json2NonNegativeBigIntThroughStringCodec,
-  creation_time_ns: json2NonNegativeBigIntThroughStringCodec,
-  htlcs: jsonCodecs.arrayOf(json2RouterSendHtlcAttemptCodec),
-  payment_index: json2NonNegativeBigIntThroughStringCodec,
-  failure_reason: json2RouterSendFailureReasonCodec,
-  first_hop_custom_records: codec.mkIdentityCodec(),
-})
+export const json2RouterSendPaymentCodec: JsonCodec<RouterSendPayment> =
+  jsonCodecs.objectOf({
+    payment_hash: uint8Array.jsonCodec,
+    value: json2NonNegativeBigIntThroughStringCodec,
+    creation_date: json2NonNegativeBigIntThroughStringCodec,
+    fee: json2NonNegativeBigIntThroughStringCodec,
+    payment_preimage: uint8Array.jsonCodec,
+    value_sat: json2NonNegativeBigIntThroughStringCodec,
+    value_msat: json2NonNegativeBigIntThroughStringCodec,
+    payment_request: json2StringCodec,
+    status: json2RouterSendStatusCodec,
+    fee_sat: json2NonNegativeBigIntThroughStringCodec,
+    fee_msat: json2NonNegativeBigIntThroughStringCodec,
+    creation_time_ns: json2NonNegativeBigIntThroughStringCodec,
+    htlcs: jsonCodecs.arrayOf(json2RouterSendHtlcAttemptCodec),
+    payment_index: json2NonNegativeBigIntThroughStringCodec,
+    failure_reason: json2RouterSendFailureReasonCodec,
+    first_hop_custom_records: codec.mkIdentityCodec(),
+  });
 
 export type RouterSendResponse = {
   payments: RouterSendPayment[];
@@ -621,33 +638,33 @@ const json2RouterSendResponseCodec: JsonCodec<RouterSendResponse> = codec.rmap(
   jsonCodecs.arrayOf(
     jsonCodecs.objectOf({
       result: json2RouterSendPaymentCodec,
-    })
+    }),
   ),
   (arr) => ({
     payments: arr.map((item) => item.result),
   }),
-  (arr) => arr.payments.map((payment) => ({ result: payment }))
+  (arr) => arr.payments.map((payment) => ({ result: payment })),
 );
 
 export type LndClient = {
   addLndInvoice: (
     msat: Millisatoshi,
-    memo: string
+    memo: string,
   ) => Promise<Result<AddInvoiceResponse, HttpEndpointError>>;
 
   getInfo: () => Promise<Result<GetInfoResponse, HttpEndpointError>>;
 
   graphRoutes: (
     payeePubkey: Uint8Array, // 33 bytes
-    amountMsat: Millisatoshi
+    amountMsat: Millisatoshi,
   ) => Promise<Result<GraphRoutesResponse, HttpEndpointError>>;
 
   listPayments: (
-    query: PaymentsQuery
+    query: PaymentsQuery,
   ) => Promise<Result<PaymentsResponse, HttpEndpointError>>;
 
   v2RouterSend: (
-    body: RouterSendRequest
+    body: RouterSendRequest,
   ) => Promise<Result<RouterSendResponse, HttpEndpointError>>;
 };
 
@@ -658,11 +675,11 @@ export const mkLndClient = (config: LndConfig): LndClient => {
       (body: { amount: Millisatoshi; memo: string }) => ({
         value_msat: json2MillisatoshiCodec.serialise(body.amount),
         memo: body.memo,
-      })
+      }),
     ),
     ResponseDeserialiser.fromJsonDeserialiser(
-      json2AddInvoiceResponseDeserialiser
-    )
+      json2AddInvoiceResponseDeserialiser,
+    ),
   );
 
   const getInfoEndpoint = mkGetEndpoint(
@@ -673,11 +690,19 @@ export const mkLndClient = (config: LndConfig): LndClient => {
 
   const graphRoutesEndpoint = mkGetEndpoint(
     `${config.baseUrl}`,
-    ({ payee, amountMsat}: { payee: Uint8Array; amountMsat: Millisatoshi }) => {
+    ({
+      payee,
+      amountMsat,
+    }: {
+      payee: Uint8Array;
+      amountMsat: Millisatoshi;
+    }) => {
       const payeeHex = HexString.fromUint8Array(payee);
       return `/v1/graph/routes/${payeeHex}/${amountMsat}`;
     },
-    ResponseDeserialiser.fromJsonDeserialiser(json2GraphRoutesCodec.deserialise)
+    ResponseDeserialiser.fromJsonDeserialiser(
+      json2GraphRoutesCodec.deserialise,
+    ),
   );
 
   const paymentsEndpoint = mkGetEndpoint(
@@ -706,48 +731,49 @@ export const mkLndClient = (config: LndConfig): LndClient => {
             : undefined,
       };
       // We should filter out all undefines
-      const params: UrlQuery = Object.entries(paramsRaw).reduce((acc, [key, value]) => {
-        if (value !== undefined) {
-          acc[key] = value;
-        }
-        return acc;
-      }, {} as UrlQuery);
+      const params: UrlQuery = Object.entries(paramsRaw).reduce(
+        (acc, [key, value]) => {
+          if (value !== undefined) {
+            acc[key] = value;
+          }
+          return acc;
+        },
+        {} as UrlQuery,
+      );
 
       const queryString = string2UrlQueryCodec.serialise(params);
       return `/v1/payments?${queryString}`;
     },
-    ResponseDeserialiser.fromJsonDeserialiser(json2PaymentsResponseCodec.deserialise)
+    ResponseDeserialiser.fromJsonDeserialiser(
+      json2PaymentsResponseCodec.deserialise,
+    ),
   );
 
   const v2RouterSendEndpoint = mkPostEndpoint(
     `${config.baseUrl}/v2/router/send`,
     RequestSerialiser.fromJsonSerialiser(json2RouterSendRequestCodec.serialise),
-    ResponseDeserialiser.fromJsonDeserialiser(json2RouterSendResponseCodec.deserialise)
+    ResponseDeserialiser.fromJsonDeserialiser(
+      json2RouterSendResponseCodec.deserialise,
+    ),
   );
 
   return {
     addLndInvoice: async (msat: Millisatoshi, memo: string) => {
-      return await addInvoiceEndpoint(
-        { amount: msat, memo },
-        [["Grpc-Metadata-macaroon", config.macaroon]]
-      );
+      return await addInvoiceEndpoint({ amount: msat, memo }, [
+        ["Grpc-Metadata-macaroon", config.macaroon],
+      ]);
     },
 
     getInfo: async () => {
-      return await getInfoEndpoint(
-        {},
-        [["Grpc-Metadata-macaroon", config.macaroon]]
-      );
+      return await getInfoEndpoint({}, [
+        ["Grpc-Metadata-macaroon", config.macaroon],
+      ]);
     },
 
-    graphRoutes: async (
-      payeePubkey: Uint8Array,
-      amountMsat: Millisatoshi
-    ) => {
-      return await graphRoutesEndpoint(
-        { payee: payeePubkey, amountMsat },
-        [["Grpc-Metadata-macaroon", config.macaroon]]
-      );
+    graphRoutes: async (payeePubkey: Uint8Array, amountMsat: Millisatoshi) => {
+      return await graphRoutesEndpoint({ payee: payeePubkey, amountMsat }, [
+        ["Grpc-Metadata-macaroon", config.macaroon],
+      ]);
     },
 
     listPayments: async (query: PaymentsQuery) => {

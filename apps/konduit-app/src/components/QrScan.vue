@@ -71,7 +71,8 @@ const initializeCamera = async () => {
       const videoTrack = videoStream.value.getVideoTracks()[0];
       if (videoTrack) {
         const settings = videoTrack.getSettings();
-        isFrontCamera.value = settings.facingMode === "user" || settings.facingMode === undefined;
+        isFrontCamera.value =
+          settings.facingMode === "user" || settings.facingMode === undefined;
       }
       videoRef.value.srcObject = videoStream.value;
     } catch (error) {
@@ -82,7 +83,7 @@ const initializeCamera = async () => {
 const stopCamera = () => {
   if (videoStream.value != null) {
     videoStream.value.getTracks().forEach((track) => track.stop());
-    if(videoRef.value) videoRef.value.srcObject = null;
+    if (videoRef.value) videoRef.value.srcObject = null;
   }
   if (animationFramId.value) {
     cancelAnimationFrame(animationFramId.value);
@@ -98,7 +99,7 @@ const initializeWorker = () => {
       emit("payload", event.data[0].rawValue);
     }
   };
-}
+};
 const stopWorker = () => {
   if (qrWorker.value) {
     qrWorker.value.terminate();
@@ -120,7 +121,7 @@ const initializePreviewResizing = () => {
     });
     resizeObserver.value.observe(containerRef.value);
   }
-}
+};
 const stopPreviewResizing = () => {
   if (resizeObserver.value) {
     resizeObserver.value.disconnect();
@@ -131,18 +132,18 @@ const init = async () => {
   initializeWorker();
   await initializeCamera();
   initializePreviewResizing();
-}
+};
 
 const cleanup = () => {
   stopWorker();
   stopCamera();
   stopPreviewResizing();
   stopAnimationLoop = true;
-}
+};
 
 onMounted(async () => {
   await init();
-  if(stopAnimationLoop) {
+  if (stopAnimationLoop) {
     cleanup();
   } else {
     animationFramId.value = requestAnimationFrame(animationLoop);

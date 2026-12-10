@@ -19,7 +19,7 @@ export const deriveEd25519XPrv = async (
   const dkLen = 96;
 
   // Should never happen in production, only for testing
-  if(_enforceWebcrypto && !subtle) {
+  if (_enforceWebcrypto && !subtle) {
     throw new Error("Web Crypto not available");
   }
 
@@ -27,21 +27,21 @@ export const deriveEd25519XPrv = async (
     // Use Web Crypto for PBKDF2 with SHA-512
     if (subtle || _enforceWebcrypto) {
       const keyMaterial = await subtle.importKey(
-        'raw',
+        "raw",
         password.buffer as ArrayBuffer,
-        'PBKDF2',
+        "PBKDF2",
         false,
-        ['deriveBits']
+        ["deriveBits"],
       );
       const derivedBits = await subtle.deriveBits(
         {
-          name: 'PBKDF2',
+          name: "PBKDF2",
           salt,
           iterations,
-          hash: 'SHA-512',
+          hash: "SHA-512",
         },
         keyMaterial,
-        dkLen * 8
+        dkLen * 8,
       );
       return new Uint8Array(derivedBits);
     }
@@ -55,7 +55,7 @@ export const deriveEd25519XPrv = async (
   // ```rust
   // pub fn normalize_bytes_force3rd(mut bytes: [u8; XPRV_SIZE]) -> Self {
   // ```
-  material[0]! &= 0b1111_1000;  // Clear lowest 3 bits
+  material[0]! &= 0b1111_1000; // Clear lowest 3 bits
   material[31]! &= 0b0001_1111; // Clear 3 highest bits
   material[31]! |= 0b0100_0000; // Set bit 254
 
@@ -64,6 +64,6 @@ export const deriveEd25519XPrv = async (
     (err) => {
       // Should never happen
       throw new Error(`Fatal derivation error in cip3 implemenation: ${err}`);
-    }
+    },
   );
 };

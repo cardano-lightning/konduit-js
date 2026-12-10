@@ -1,16 +1,26 @@
 import type { Tagged } from "type-fest";
 import { err, ok, type Result } from "neverthrow";
-import { derivePrivate, derivePublic, Ed25519XPrv, extractExpandedSecret, HardenedIdx, NonHardenedIdx, type DerivationIdx, type Ed25519XPub, type SmallInt } from "./bip32Ed25519.js";
+import {
+  derivePrivate,
+  derivePublic,
+  Ed25519XPrv,
+  extractExpandedSecret,
+  HardenedIdx,
+  NonHardenedIdx,
+  type DerivationIdx,
+  type Ed25519XPub,
+  type SmallInt,
+} from "./bip32Ed25519.js";
 import { deriveEd25519XPrv } from "./cip3.js";
 import { Mnemonic } from "./bip39.js";
 import { Ed25519SigningKey, unsafeUnwrap } from "./rfc8032.js";
 
 export function derivePrivatePath(
   parent: Ed25519XPrv,
-  path: DerivationIdx[]
+  path: DerivationIdx[],
 ): Ed25519XPrv {
   let currKey = parent;
-  for(let idx of path) {
+  for (let idx of path) {
     currKey = derivePrivate(currKey, idx);
   }
   return currKey;
@@ -18,10 +28,10 @@ export function derivePrivatePath(
 
 export function derivePublicPath(
   parent: Ed25519XPub,
-  path: NonHardenedIdx[]
+  path: NonHardenedIdx[],
 ): Ed25519XPub {
   let currKey: Ed25519XPub = parent;
-  for(let idx of path) {
+  for (let idx of path) {
     currKey = derivePublic(currKey, idx);
   }
   return currKey;
@@ -35,9 +45,9 @@ export namespace WalletIndex {
   export const fromNumber = (n: number): Result<WalletIndex, string> =>
     HardenedIdx.fromNumber(n).match(
       (h) => ok(h as any as WalletIndex),
-      (e) => err(e)
+      (e) => err(e),
     );
-};
+}
 
 export enum KeyRole {
   External = 0, // or "Payment"
@@ -54,13 +64,13 @@ export namespace KeyIndex {
   export const fromNumber = (n: number): Result<KeyIndex, string> =>
     NonHardenedIdx.fromNumber(n).match(
       (_) => ok(n as KeyIndex),
-      (e) => err(e)
+      (e) => err(e),
     );
 }
 
 const unsafeHarden = (n: number): HardenedIdx => {
   return unsafeUnwrap(HardenedIdx.fromNumber(n));
-}
+};
 
 export class Ed25519RootPrivateKey {
   public readonly root: Ed25519XPrv;
@@ -72,11 +82,16 @@ export class Ed25519RootPrivateKey {
   }
 
   static fromBytes(bytes: Uint8Array): Result<Ed25519RootPrivateKey, string> {
-    return Ed25519XPrv.fromBytes(bytes).map((root) => new Ed25519RootPrivateKey(root));
+    return Ed25519XPrv.fromBytes(bytes).map(
+      (root) => new Ed25519RootPrivateKey(root),
+    );
   }
 
-  static async fromMnemonic(mnemonic: Mnemonic, password: Uint8Array = new Uint8Array()): Promise<Ed25519RootPrivateKey> {
-    const root = await deriveEd25519XPrv(mnemonic, password)
+  static async fromMnemonic(
+    mnemonic: Mnemonic,
+    password: Uint8Array = new Uint8Array(),
+  ): Promise<Ed25519RootPrivateKey> {
+    const root = await deriveEd25519XPrv(mnemonic, password);
     return new Ed25519RootPrivateKey(root);
   }
 
@@ -87,7 +102,11 @@ export class Ed25519RootPrivateKey {
   // x is the wallet/wallet index #
   // 0/1 are wallet x's payment/change keys-paths, and 2 is it's staking key-path
   // n is the key #
-  deriveSigningKey(walletIndex: WalletIndex, role: KeyRole, keyIndex: KeyIndex): Ed25519SigningKey {
+  deriveSigningKey(
+    walletIndex: WalletIndex,
+    role: KeyRole,
+    keyIndex: KeyIndex,
+  ): Ed25519SigningKey {
     const extendedPrvKey = derivePrivatePath(this.root, [
       this._1852,
       this._1815,
@@ -102,6 +121,4 @@ export class Ed25519RootPrivateKey {
   }
 }
 
-
 export { Ed25519SigningKey };
-

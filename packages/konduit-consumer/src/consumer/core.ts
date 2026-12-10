@@ -1,22 +1,56 @@
-import { json2StringCodec, type JsonCodec, type JsonError } from "@konduit/codec/json/codecs";
+import {
+  json2StringCodec,
+  type JsonCodec,
+  type JsonError,
+} from "@konduit/codec/json/codecs";
 import * as codec from "@konduit/codec";
 import * as jsonCodecs from "@konduit/codec/json/codecs";
-import { type Wallet as WalletBase, type AnyWallet, BlockfrostWallet, CardanoConnectorWallet, json2AnyWalletCodec, type WalletBackendBase, type SelectUtxosError } from "../wallets/embedded.js";
+import {
+  type Wallet as WalletBase,
+  type AnyWallet,
+  BlockfrostWallet,
+  CardanoConnectorWallet,
+  json2AnyWalletCodec,
+  type WalletBackendBase,
+  type SelectUtxosError,
+} from "../wallets/embedded.js";
 import { err, ok, Result } from "neverthrow";
 import { Ed25519PrivateKey, Mnemonic } from "@konduit/cardano-keys";
 import { AdaptorFullInfo, Quote } from "../adaptorClient.js";
-import { type AnyChannelTx, Channel, ChannelTag, type ChequeIssuingError, type ConfirmedPayment, type ConsumerEd25519VerificationKey, json2ChannelCodec, type OpenTx, type FailedPayment } from "../channel.js";
+import {
+  type AnyChannelTx,
+  Channel,
+  ChannelTag,
+  type ChequeIssuingError,
+  type ConfirmedPayment,
+  type ConsumerEd25519VerificationKey,
+  json2ChannelCodec,
+  type OpenTx,
+  type FailedPayment,
+} from "../channel.js";
 import { Milliseconds, Seconds } from "../time/duration.js";
-import { Ada, json2Ed25519PrivateKeyCodec, Lovelace, PublicNetwork } from "../cardano.js";
+import {
+  Ada,
+  json2Ed25519PrivateKeyCodec,
+  Lovelace,
+  PublicNetwork,
+} from "../cardano.js";
 import { promiseToAsync, toAsync, toPromise } from "../neverthrow.js";
 import { ValidDate } from "../time/absolute.js";
-import type { DeserialisationError, HttpEndpointError, HttpError } from "../http.js";
+import type {
+  DeserialisationError,
+  HttpEndpointError,
+  HttpError,
+} from "../http.js";
 import { NonNegativeInt } from "@konduit/codec/integers/smallish";
 import { Squash, SquashBody } from "../channel/squash.js";
 import type { InvoiceString } from "@konduit/bln/invoice/bolt11";
 import type { Invoice } from "../bitcoin/bolt11.js";
 import { NetworkMagicNumber, TxIx } from "../cardano.js";
-import { mkConnectorClient, type ConnectorClient } from "../cardano/connectorClient.js";
+import {
+  mkConnectorClient,
+  type ConnectorClient,
+} from "../cardano/connectorClient.js";
 import { buildOpenTx, type BuildOpenTxError } from "../txBuilder.js";
 
 import { enableLogsAndPanicHook, LogLevel } from "../../wasm/konduit_wasm.js";
@@ -26,12 +60,12 @@ type ConsumerEvent<T> = CustomEvent<T>;
 
 export type ConsumerEvents = {
   // Emitted when channel tx was submitted to the chain
-  "channel-tx-submitted": { channel: Channel; };
+  "channel-tx-submitted": { channel: Channel };
   // Emitted when channel tx was confirmed on the chain.
   // This doesn't mean the channel is operational.
-  "channel-tx-on-chain": { channel: Channel; tx: AnyChannelTx }
+  "channel-tx-on-chain": { channel: Channel; tx: AnyChannelTx };
   // Emitted when channel tx has been rolled back from the chain.
-  "channel-tx-rolled-back": { channel: Channel; tx: AnyChannelTx }
+  "channel-tx-rolled-back": { channel: Channel; tx: AnyChannelTx };
   // Emitted when channel was squashed and synced with adaptor.
   // Channel is operational.
   // TODO: Probably we should be prepared that this "decision"
@@ -41,28 +75,27 @@ export type ConsumerEvents = {
   // Not emitted on networking issue.
   "channel-squashing-failed": {
     channel: Channel;
-    error: HttpError | DeserialisationError
-  }
+    error: HttpError | DeserialisationError;
+  };
 };
 
 export type ChannelQuoteResult = {
   channel: Channel;
-  quoteResult: Result<Quote, HttpEndpointError>
-}
+  quoteResult: Result<Quote, HttpEndpointError>;
+};
 
 export type ChannelQuoteInfo = {
   channel: Channel;
   quote: Quote;
-}
+};
 
 type OnQuoteInfo = (
   snapshot: ChannelQuoteResult[],
-  bestSoFar: ChannelQuoteInfo | null
+  bestSoFar: ChannelQuoteInfo | null,
 ) => void;
 
 export type PayError =
-  | { type: "TimeoutCalculation"; error: string }
-  | ChequeIssuingError
+  { type: "TimeoutCalculation"; error: string } | ChequeIssuingError;
 
 export type ChannelOpenError =
   | { type: "AmountCalculation"; error: string }
@@ -70,9 +103,9 @@ export type ChannelOpenError =
   | BuildOpenTxError
   | { type: "Signing"; error: string }
   | { type: "Submitting"; error: HttpError }
-  | { type: "Panic"; error: string }
+  | { type: "Panic"; error: string };
 
-type ChannelWithCapacity = { channel: Channel, lovelace: Lovelace };
+type ChannelWithCapacity = { channel: Channel; lovelace: Lovelace };
 export class KonduitConsumer<Wallet extends WalletBase<WalletBackendBase>> {
   // FIXME: a particular instance of the consumer
   // should be attached to a particular network.
@@ -101,14 +134,16 @@ export class KonduitConsumer<Wallet extends WalletBase<WalletBackendBase>> {
   private readonly eventTarget = new EventTarget();
 
   private pollingTimer: ReturnType<typeof setInterval> | null = null;
-  private pollingInterval = Milliseconds.fromNonNegativeInt(NonNegativeInt.fromSmallNumber(0));
+  private pollingInterval = Milliseconds.fromNonNegativeInt(
+    NonNegativeInt.fromSmallNumber(0),
+  );
 
   constructor(
     prvKey: Ed25519PrivateKey,
     connectorUrl: string,
     publicNetwork: PublicNetwork,
     wallet: Wallet,
-    channels?: Map<ChannelTag, Channel>
+    channels?: Map<ChannelTag, Channel>,
   ) {
     this._prvKey = prvKey;
     this._wallet = wallet;
@@ -129,7 +164,7 @@ export class KonduitConsumer<Wallet extends WalletBase<WalletBackendBase>> {
     this.connectorClient = connectorClient;
     const walletBackend = CardanoConnectorWallet.mkWalletBackend(
       this.connectorClient,
-      NetworkMagicNumber.fromPublicNetwork(this.publicNetwork)
+      NetworkMagicNumber.fromPublicNetwork(this.publicNetwork),
     );
     this.wallet.switchBackend(walletBackend);
   }
@@ -144,48 +179,61 @@ export class KonduitConsumer<Wallet extends WalletBase<WalletBackendBase>> {
   }
 
   public get maximumCapacity(): ChannelWithCapacity | null {
-    const anyOperational = this.channels.reduce((acc, channel) => channel.isOperational || acc, false);
-    if(!anyOperational)
-      return null;
+    const anyOperational = this.channels.reduce(
+      (acc, channel) => channel.isOperational || acc,
+      false,
+    );
+    if (!anyOperational) return null;
     return this.channels.reduce(
       (acc: ChannelWithCapacity | null, channel: Channel) => {
-        if(channel.availableApprovedCapacity == null) return acc;
+        if (channel.availableApprovedCapacity == null) return acc;
         const accAmount = (acc != null && acc.lovelace) || Lovelace.zero;
-        if(channel.availableApprovedCapacity > accAmount) {
-          return { channel, lovelace: channel.availableApprovedCapacity } as ChannelWithCapacity;
+        if (channel.availableApprovedCapacity > accAmount) {
+          return {
+            channel,
+            lovelace: channel.availableApprovedCapacity,
+          } as ChannelWithCapacity;
         }
         return acc;
       },
-      null
+      null,
     );
   }
 
   public async queryQuotes(
     invoice: InvoiceString,
     onQuoteInfo: OnQuoteInfo,
-    signal?: AbortSignal
+    signal?: AbortSignal,
   ): Promise<[ChannelQuoteResult[], ChannelQuoteInfo | null]> {
     const results: ChannelQuoteResult[] = [];
     const findBestQuote = (results: ChannelQuoteResult[]) => {
-      const reduceStep = (best: ChannelQuoteInfo | null, current: ChannelQuoteResult): ChannelQuoteInfo | null => {
+      const reduceStep = (
+        best: ChannelQuoteInfo | null,
+        current: ChannelQuoteResult,
+      ): ChannelQuoteInfo | null => {
         if (best == null) {
           const newBest: ChannelQuoteInfo | null = current.quoteResult.match(
-            (quote) => ({ channel: current.channel, quote } as ChannelQuoteInfo),
-            (_error) => null
+            (quote) =>
+              ({ channel: current.channel, quote }) as ChannelQuoteInfo,
+            (_error) => null,
           );
           return newBest;
         }
         const { quote: bestQuote }: ChannelQuoteInfo = best;
         const newBest: ChannelQuoteInfo | null = current.quoteResult.match(
-          (quote) => (quote.amount < bestQuote.amount ? { channel: current.channel, quote } as ChannelQuoteInfo: best),
-          (_error) => best
+          (quote) =>
+            quote.amount < bestQuote.amount
+              ? ({ channel: current.channel, quote } as ChannelQuoteInfo)
+              : best,
+          (_error) => best,
         );
         return newBest;
       };
-      const bestSoFar: ChannelQuoteInfo | null = results.reduce<ChannelQuoteInfo | null>(
-        reduceStep,
-        null as (ChannelQuoteInfo | null)
-      );
+      const bestSoFar: ChannelQuoteInfo | null =
+        results.reduce<ChannelQuoteInfo | null>(
+          reduceStep,
+          null as ChannelQuoteInfo | null,
+        );
       return bestSoFar;
     };
     const probes = this.channels.map(async (channel) => {
@@ -204,40 +252,58 @@ export class KonduitConsumer<Wallet extends WalletBase<WalletBackendBase>> {
   public static async createUsingConnector(
     cardanoConnectBackend: string,
     publicNetwork: PublicNetwork,
-  ): Promise<{ consumer: KonduitConsumer<CardanoConnectorWallet>, mnemonic: Mnemonic }> {
-    let networkMagicNumber: NetworkMagicNumber = NetworkMagicNumber.fromPublicNetwork(publicNetwork);
-    let walletWithMnemonic = await CardanoConnectorWallet.create(cardanoConnectBackend, networkMagicNumber);
+  ): Promise<{
+    consumer: KonduitConsumer<CardanoConnectorWallet>;
+    mnemonic: Mnemonic;
+  }> {
+    let networkMagicNumber: NetworkMagicNumber =
+      NetworkMagicNumber.fromPublicNetwork(publicNetwork);
+    let walletWithMnemonic = await CardanoConnectorWallet.create(
+      cardanoConnectBackend,
+      networkMagicNumber,
+    );
     const prvKey = Ed25519PrivateKey.fromMnemonic(walletWithMnemonic.mnemonic);
     return {
       consumer: new KonduitConsumer(
         prvKey,
         cardanoConnectBackend,
         publicNetwork,
-        walletWithMnemonic.wallet
+        walletWithMnemonic.wallet,
       ),
-      mnemonic: walletWithMnemonic.mnemonic
+      mnemonic: walletWithMnemonic.mnemonic,
     };
   }
 
   public static async createUsingBlockfrost(
     cardanoConnectBackend: string, // TODO: this is only needed for tx building. Should be dropped.
     blockfrostProjectId: string,
-  ): Promise<Result<{ consumer: KonduitConsumer<BlockfrostWallet>, mnemonic: Mnemonic }, JsonError>> {
+  ): Promise<
+    Result<
+      { consumer: KonduitConsumer<BlockfrostWallet>; mnemonic: Mnemonic },
+      JsonError
+    >
+  > {
     return toPromise(
       promiseToAsync(BlockfrostWallet.create(blockfrostProjectId))
-        .andThen(acc => {
-            const networkMagicNumber = acc.wallet.networkMagicNumber;
-            return toAsync(PublicNetwork.fromNetworkMagicNumber(networkMagicNumber))
-              .map(publicNetwork => ({ publicNetwork, ...acc }))
-          })
+        .andThen((acc) => {
+          const networkMagicNumber = acc.wallet.networkMagicNumber;
+          return toAsync(
+            PublicNetwork.fromNetworkMagicNumber(networkMagicNumber),
+          ).map((publicNetwork) => ({ publicNetwork, ...acc }));
+        })
         .map(({ wallet, mnemonic, publicNetwork }) => {
           const prvKey = Ed25519PrivateKey.fromMnemonic(mnemonic);
           return {
-            consumer: new KonduitConsumer(prvKey, cardanoConnectBackend, publicNetwork, wallet),
-            mnemonic
+            consumer: new KonduitConsumer(
+              prvKey,
+              cardanoConnectBackend,
+              publicNetwork,
+              wallet,
+            ),
+            mnemonic,
           };
-        })
-      );
+        }),
+    );
   }
 
   // FIXME: those will be replaced by internal properties once we separate wallet from consumer
@@ -255,7 +321,7 @@ export class KonduitConsumer<Wallet extends WalletBase<WalletBackendBase>> {
 
   private async poll() {
     // Go over the channels, identify those which needs approval from the adaptor
-    for(const channel of this._channels.values()) {
+    for (const channel of this._channels.values()) {
       // L1 syncing
       // const origL1Thread = channel.l1.onChainThread.lastValue;
       // console.log("Polling channel - orig L1 thread:", origL1Thread);
@@ -272,11 +338,22 @@ export class KonduitConsumer<Wallet extends WalletBase<WalletBackendBase>> {
       const newSquashInfo = channel.squashingInfo.lastValue;
       console.log("Polling channel - new squash:", newSquashInfo);
 
-      if(newSquashInfo == null) continue;
+      if (newSquashInfo == null) continue;
       if (origSquashInfo == null) {
-        this.emit("channel-squashed", { channel, result: newSquashInfo.squash });
-      } else if(!SquashBody.areEqual(origSquashInfo.squash.body, newSquashInfo.squash.body)) {
-        this.emit("channel-squashed", { channel, result: newSquashInfo.squash });
+        this.emit("channel-squashed", {
+          channel,
+          result: newSquashInfo.squash,
+        });
+      } else if (
+        !SquashBody.areEqual(
+          origSquashInfo.squash.body,
+          newSquashInfo.squash.body,
+        )
+      ) {
+        this.emit("channel-squashed", {
+          channel,
+          result: newSquashInfo.squash,
+        });
       }
 
       //   result.match(
@@ -298,17 +375,14 @@ export class KonduitConsumer<Wallet extends WalletBase<WalletBackendBase>> {
     let intervalMs = Milliseconds.fromSeconds(interval);
     await this.poll();
     if (this.pollingTimer) {
-      if(this.pollingInterval !== intervalMs) {
+      if (this.pollingInterval !== intervalMs) {
         clearInterval(this.pollingTimer);
       } else {
         return;
       }
     }
     this.pollingInterval = intervalMs;
-    this.pollingTimer = setInterval(() =>
-      this.poll(),
-      Number(intervalMs)
-    );
+    this.pollingTimer = setInterval(() => this.poll(), Number(intervalMs));
   }
 
   public stopPolling() {
@@ -318,9 +392,12 @@ export class KonduitConsumer<Wallet extends WalletBase<WalletBackendBase>> {
     }
   }
 
-  private emit<K extends keyof ConsumerEvents>(event: K, payload: ConsumerEvents[K]) {
+  private emit<K extends keyof ConsumerEvents>(
+    event: K,
+    payload: ConsumerEvents[K],
+  ) {
     this.eventTarget.dispatchEvent(
-      new CustomEvent<ConsumerEvents[K]>(event, { detail: payload })
+      new CustomEvent<ConsumerEvents[K]>(event, { detail: payload }),
     );
   }
 
@@ -328,8 +405,9 @@ export class KonduitConsumer<Wallet extends WalletBase<WalletBackendBase>> {
   // as the listeners will stay in memory otherwise!
   subscribe<K extends keyof ConsumerEvents>(
     event: K,
-    listener: (payload: ConsumerEvents[K]) => void
-  ): () => void {  // returns unsubscribe function — very convenient!
+    listener: (payload: ConsumerEvents[K]) => void,
+  ): () => void {
+    // returns unsubscribe function — very convenient!
     const handler = (e: Event) => {
       const ce = e as ConsumerEvent<ConsumerEvents[K]>;
       listener(ce.detail);
@@ -343,16 +421,29 @@ export class KonduitConsumer<Wallet extends WalletBase<WalletBackendBase>> {
     };
   }
 
-  public pay = async (channel: Channel, quote: Quote, invoice: Invoice): Promise<Result<ConfirmedPayment | FailedPayment, PayError>> => {
-    const timeout = ValidDate.addMilliseconds(ValidDate.now(), quote.relativeTimeout);
+  public pay = async (
+    channel: Channel,
+    quote: Quote,
+    invoice: Invoice,
+  ): Promise<Result<ConfirmedPayment | FailedPayment, PayError>> => {
+    const timeout = ValidDate.addMilliseconds(
+      ValidDate.now(),
+      quote.relativeTimeout,
+    );
     return timeout.match(
       async (timeout) => {
-        const payResult = await channel.doPay(quote.amount, timeout, invoice, this.sKey);
+        const payResult = await channel.doPay(
+          quote.amount,
+          timeout,
+          invoice,
+          this.sKey,
+        );
         return payResult;
       },
-      async (error) => err({ type: "TimeoutCalculation" as const, error } as PayError)
+      async (error) =>
+        err({ type: "TimeoutCalculation" as const, error } as PayError),
     );
-  }
+  };
 
   // TODO: REFACTOR - move most of this logic down to the channel
   public async openChannel(
@@ -362,32 +453,56 @@ export class KonduitConsumer<Wallet extends WalletBase<WalletBackendBase>> {
     const channelTag = await ChannelTag.fromRandomBytes();
     return toPromise(
       Lovelace.add(amount, Lovelace.fromAda(Ada.fromDigits(3)))
-        .mapErr(e => ({ type: "AmountCalculation" as const, error: e } as ChannelOpenError))
-      .asyncAndThen((amountWithFee) =>
-          promiseToAsync(this.wallet.selectUtxos(amountWithFee))
-            .mapErr(e => ({ type: "UtxoSelection" as const, error: e } as ChannelOpenError)))
-      .andThen((fundingUtxos) => {
+        .mapErr(
+          (e) =>
+            ({
+              type: "AmountCalculation" as const,
+              error: e,
+            }) as ChannelOpenError,
+        )
+        .asyncAndThen((amountWithFee) =>
+          promiseToAsync(this.wallet.selectUtxos(amountWithFee)).mapErr(
+            (e) =>
+              ({
+                type: "UtxoSelection" as const,
+                error: e,
+              }) as ChannelOpenError,
+          ),
+        )
+        .andThen((fundingUtxos) => {
           console.log(fundingUtxos);
           console.log(amount);
           const [_adaptorUrl, adaptorInfo] = adaptorFullInfo;
-          return toAsync(buildOpenTx(
-            channelTag,
-            this.vKey,
-            adaptorInfo.adaptorEd25519VerificationKey,
-            fundingUtxos,
-            this.publicNetwork,
-            adaptorInfo.closePeriod,
-            amount,
-          ));
+          return toAsync(
+            buildOpenTx(
+              channelTag,
+              this.vKey,
+              adaptorInfo.adaptorEd25519VerificationKey,
+              fundingUtxos,
+              this.publicNetwork,
+              adaptorInfo.closePeriod,
+              amount,
+            ),
+          );
         })
-      .andThen(openTx =>
-        promiseToAsync(this.wallet.sign(openTx))
-          .mapErr(e => ({ type: "Signing" as const, error: e.message } as ChannelOpenError)))
-      .andThen(signedTx =>
+        .andThen((openTx) =>
+          promiseToAsync(this.wallet.sign(openTx)).mapErr(
+            (e) =>
+              ({
+                type: "Signing" as const,
+                error: e.message,
+              }) as ChannelOpenError,
+          ),
+        )
+        .andThen((signedTx) =>
           promiseToAsync(this.wallet.submit(signedTx))
-            .map(txHash => ({ txHash, signedTx }))
-            .mapErr(e => ({ type: "Submitting" as const, error: e } as ChannelOpenError)))
-      .andThen(acc => {
+            .map((txHash) => ({ txHash, signedTx }))
+            .mapErr(
+              (e) =>
+                ({ type: "Submitting" as const, error: e }) as ChannelOpenError,
+            ),
+        )
+        .andThen((acc) => {
           const now = ValidDate.now();
           const [adaptorUrl, adaptorInfo] = adaptorFullInfo;
           const openTx = {
@@ -408,17 +523,17 @@ export class KonduitConsumer<Wallet extends WalletBase<WalletBackendBase>> {
           const channel = Channel.open(openTx, adaptorUrl);
           try {
             this._channels.set(channelTag, channel);
-          } catch(e) {
+          } catch (e) {
             return err({
               type: "Panic" as const,
-              error: `Failed to add channel to the map: ${e}`
+              error: `Failed to add channel to the map: ${e}`,
             } as ChannelOpenError);
           }
           this.emit("channel-tx-submitted", { channel });
           return ok(channel);
-        })
-      );
-  };
+        }),
+    );
+  }
 
   // // FIXME: this and the above logic should be pushed to the channel
   // // Resubmission on demand should be part of that lower layer as well
@@ -459,29 +574,38 @@ export class KonduitConsumer<Wallet extends WalletBase<WalletBackendBase>> {
   // }
 }
 
-export const json2KonduitConsumerCodec: JsonCodec<KonduitConsumer<AnyWallet>> = (() => {
-  return codec.rmap(
-    jsonCodecs.objectOf({
-      channels: jsonCodecs.arrayOf(json2ChannelCodec),
-      connector_url: json2StringCodec,
-      public_network: PublicNetwork.jsonCodec,
-      private_key: json2Ed25519PrivateKeyCodec,
-      wallet: json2AnyWalletCodec,
-    }),
-    (r) => {
-      const channelsMap = new Map<ChannelTag, Channel>();
-      r.channels.forEach((channel) => channelsMap.set(channel.channelTag, channel));
-      return new KonduitConsumer(r.private_key, r.connector_url, r.public_network, r.wallet, channelsMap);
-    },
-    (consumer) => {
-      return {
-        channels: consumer.channels,
-        connector_url: consumer.connectorClient.baseUrl,
-        public_network: consumer.publicNetwork,
-        private_key: consumer["_prvKey"],
-        // tx_builder: consumer.txBuilder,
-        wallet: consumer.wallet,
-      };
-    }
-  );
-})();
+export const json2KonduitConsumerCodec: JsonCodec<KonduitConsumer<AnyWallet>> =
+  (() => {
+    return codec.rmap(
+      jsonCodecs.objectOf({
+        channels: jsonCodecs.arrayOf(json2ChannelCodec),
+        connector_url: json2StringCodec,
+        public_network: PublicNetwork.jsonCodec,
+        private_key: json2Ed25519PrivateKeyCodec,
+        wallet: json2AnyWalletCodec,
+      }),
+      (r) => {
+        const channelsMap = new Map<ChannelTag, Channel>();
+        r.channels.forEach((channel) =>
+          channelsMap.set(channel.channelTag, channel),
+        );
+        return new KonduitConsumer(
+          r.private_key,
+          r.connector_url,
+          r.public_network,
+          r.wallet,
+          channelsMap,
+        );
+      },
+      (consumer) => {
+        return {
+          channels: consumer.channels,
+          connector_url: consumer.connectorClient.baseUrl,
+          public_network: consumer.publicNetwork,
+          private_key: consumer["_prvKey"],
+          // tx_builder: consumer.txBuilder,
+          wallet: consumer.wallet,
+        };
+      },
+    );
+  })();

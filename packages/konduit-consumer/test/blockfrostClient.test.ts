@@ -6,8 +6,8 @@ import { expectOk } from "./assertions";
 import { stringify } from "@konduit/codec/json";
 
 describe("Blockfrost client", () => {
-  const projectIdOpt = import.meta.env
-    .VITE_TEST_BLOCKFROST_PROJECT_ID as string | undefined;
+  const projectIdOpt = import.meta.env.VITE_TEST_BLOCKFROST_PROJECT_ID as
+    string | undefined;
 
   // FIXME: Automatically support both networks mainnet and preprod
   const mkClient = () => {
@@ -22,7 +22,9 @@ describe("Blockfrost client", () => {
     const client = mkClient();
     if (!client) t.skip();
 
-    const address = AddressBech32.fromAddress(testEnv.readOrSkipKeys(t).address);
+    const address = AddressBech32.fromAddress(
+      testEnv.readOrSkipKeys(t).address,
+    );
     const infoResult = await client!.getAddressInfo(address);
     const info = expectOk(infoResult);
     expect(info.address.toString()).toBe(address.toString());
@@ -33,9 +35,15 @@ describe("Blockfrost client", () => {
     if (!client) t.skip();
 
     const address = testEnv.readOrSkipKeys(t).address;
-    const utxosResult = await client!.utxosAt(AddressBech32.fromAddress(address));
+    const utxosResult = await client!.utxosAt(
+      AddressBech32.fromAddress(address),
+    );
     const utxos = expectOk(utxosResult);
-    console.log(stringify(utxos.map((out) => TransactionUnspentOutput.jsonCodec.serialise(out))));
+    console.log(
+      stringify(
+        utxos.map((out) => TransactionUnspentOutput.jsonCodec.serialise(out)),
+      ),
+    );
 
     expect(Array.isArray(utxos)).toBe(true);
     if (utxos.length > 0) {

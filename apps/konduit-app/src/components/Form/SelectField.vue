@@ -7,38 +7,45 @@ export const select: SelectFieldType = "select";
 import type { Ref } from "vue";
 import Info from "../icons/Info.vue";
 import Link from "../Link.vue";
-import { extractFieldErrorsMessages, type BaseFieldProps } from "./core"
+import { extractFieldErrorsMessages, type BaseFieldProps } from "./core";
 
 export type UnboundProps = BaseFieldProps & {
   type: SelectFieldType;
-  options: Array<{ value: string; label: string, disabled?: boolean } | string>;
+  options: Array<{ value: string; label: string; disabled?: boolean } | string>;
 };
 
 export type Props = UnboundProps & {
   name: string;
   state: Ref<string>;
   touch: () => void;
-}
+};
 
 const props = defineProps<Props>();
 const hasErrors = (): boolean => {
   return extractFieldErrorsMessages(null, props.errors || []).length > 0;
 };
 
-const optionValue = (opt: string | { value: string; label: string, disabled?: boolean }): string => {
-  return typeof opt === 'string' ? opt : opt.value;
+const optionValue = (
+  opt: string | { value: string; label: string; disabled?: boolean },
+): string => {
+  return typeof opt === "string" ? opt : opt.value;
 };
 </script>
 
 <template>
   <label :for="props.name" v-if="props.label">
     <span>{{ props.label }}</span>
-    <Link v-if="props.info" :href="'#'" @click="props.info" class="info"><Info /></Link>
+    <Link v-if="props.info" :href="'#'" @click="props.info" class="info"
+      ><Info
+    /></Link>
   </label>
   <span class="select-wrapper">
     <select
       v-model="props.state.value"
-      :class="{ error: props.isValid === false || hasErrors(), placeholder: optionValue(props.state.value) === '' }"
+      :class="{
+        error: props.isValid === false || hasErrors(),
+        placeholder: optionValue(props.state.value) === '',
+      }"
       :disabled="props.disabled || options.length === 0"
       @blur="props.touch()"
       @change="props.touch()"
@@ -50,7 +57,7 @@ const optionValue = (opt: string | { value: string; label: string, disabled?: bo
         :disabled="typeof opt === 'string' ? false : opt.disabled"
         :class="optionValue(opt) == '' ? 'placeholder' : ''"
       >
-        {{ typeof opt === 'string' ? opt : opt.label }}
+        {{ typeof opt === "string" ? opt : opt.label }}
       </option>
     </select>
   </span>
@@ -66,15 +73,15 @@ label {
   margin-bottom: 0.5em;
   padding: 0 0.25em;
 }
-  label .info {
-    margin-left: auto;
-    flex-shrink: 0;
-  }
-  label .info svg {
-    color: var(--secondary-color);
-    height: 1.1em;
-    width: 1.1em;
-  }
+label .info {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+label .info svg {
+  color: var(--secondary-color);
+  height: 1.1em;
+  width: 1.1em;
+}
 
 .select-wrapper {
   position: relative;
@@ -83,7 +90,7 @@ label {
   position: absolute;
   top: 50%;
   right: 0.5em;
-  content: ' ';
+  content: " ";
   width: 0;
   height: 0;
   margin-top: -5px;
@@ -116,7 +123,9 @@ select:focus {
 }
 
 select:disabled {
-  background-color: oklch(from var(--primary-background-color) calc(l * 0.95) c h);
+  background-color: oklch(
+    from var(--primary-background-color) calc(l * 0.95) c h
+  );
 }
 select.placeholder {
   opacity: 0.5;

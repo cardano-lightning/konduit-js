@@ -1,6 +1,6 @@
 import { reactive, readonly } from "vue";
 
-export type LogType = 'info' | 'success' | 'warning' | 'error' | 'debug'
+export type LogType = "info" | "success" | "warning" | "error" | "debug";
 
 export type LogEntry = {
   id: bigint;
@@ -8,37 +8,41 @@ export type LogEntry = {
   payload: unknown;
   type: LogType;
   timestamp: number;
-}
+};
 
 type LogState = {
-  pending: LogEntry[]
-  history: LogEntry[]
-}
+  pending: LogEntry[];
+  history: LogEntry[];
+};
 
 const state = reactive<LogState>({
   pending: [],
-  history: []
-})
+  history: [],
+});
 
 export function isEmpty(): boolean {
-  return state.pending.length == 0
+  return state.pending.length == 0;
 }
 
-export type Id = bigint
+export type Id = bigint;
 
-let idCounter: Id = 0n
+let idCounter: Id = 0n;
 
-export function push(message: string, type: LogEntry['type'] = 'info', payload: unknown = null): Id {
+export function push(
+  message: string,
+  type: LogEntry["type"] = "info",
+  payload: unknown = null,
+): Id {
   const entry: LogEntry = {
     id: idCounter++,
     message,
     payload,
     type,
-    timestamp: Date.now()
-  }
+    timestamp: Date.now(),
+  };
 
-  state.pending.push(entry)
-  return entry.id
+  state.pending.push(entry);
+  return entry.id;
 }
 
 export function pop(): LogEntry | null {
@@ -51,20 +55,24 @@ export function pop(): LogEntry | null {
 }
 
 // Move a log entry directly to the history
-export function archive(message: string, type: LogEntry['type'] = 'info', payload: unknown = null): Id {
+export function archive(
+  message: string,
+  type: LogEntry["type"] = "info",
+  payload: unknown = null,
+): Id {
   const entry: LogEntry = {
     id: idCounter++,
     message,
     payload,
     type,
-    timestamp: Date.now()
-  }
+    timestamp: Date.now(),
+  };
   state.history.unshift(entry);
   return entry.id;
 }
 
 export function preview(entryId: Id): LogEntry | null {
-  if(entryId > 0n && entryId < idCounter) {
+  if (entryId > 0n && entryId < idCounter) {
     for (const entry of state.pending) {
       if (entry.id === entryId) {
         return entry;
@@ -80,11 +88,11 @@ export function preview(entryId: Id): LogEntry | null {
 }
 
 export function clearHistory(): void {
-  state.history = []
+  state.history = [];
 }
 
 export function clearPending(): void {
-  state.pending = []
+  state.pending = [];
 }
 
-export const logs = readonly(state)
+export const logs = readonly(state);

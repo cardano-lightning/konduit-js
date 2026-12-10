@@ -2,7 +2,15 @@ import type { Json } from "@konduit/codec/json";
 import type { JsonCodec, JsonError } from "@konduit/codec/json/codecs";
 import { err, ok, type Result } from "neverthrow";
 import * as jsonCodecs from "@konduit/codec/json/codecs";
-import { Address, AddressBech32, Lovelace, Network, PubKeyHash, TransactionUnspentOutput, TxHash } from "../cardano.js";
+import {
+  Address,
+  AddressBech32,
+  Lovelace,
+  Network,
+  PubKeyHash,
+  TransactionUnspentOutput,
+  TxHash,
+} from "../cardano.js";
 import * as codec from "@konduit/codec";
 import { NetworkMagicNumber } from "../cardano.js";
 import type { Mnemonic, Ed25519VerificationKey } from "@konduit/cardano-keys";
@@ -16,8 +24,14 @@ import { mkIdentityCodec } from "@konduit/codec";
 import { json2ValidDateCodec, ValidDate } from "../time/absolute.js";
 import { mkBlockfrostClient } from "../blockfrostClient.js";
 import { mkJson2PollingInfoCodec, PollingInfo } from "../polling.js";
-import { mkConnectorClient, type ConnectorClient } from "../cardano/connectorClient.js";
-import { json2HttpEndpointErrorCodec, type HttpEndpointError } from "../http.js";
+import {
+  mkConnectorClient,
+  type ConnectorClient,
+} from "../cardano/connectorClient.js";
+import {
+  json2HttpEndpointErrorCodec,
+  type HttpEndpointError,
+} from "../http.js";
 import { unwrapOrPanic } from "../neverthrow.js";
 
 type WalletEvent<T> = CustomEvent<T>;
@@ -28,17 +42,21 @@ export type WalletEvents<WalletBackend> = {
   // Regardless of the change
   "balance-fetched": { currentBalance: Lovelace };
   "balance-update-failed": { error: JsonError };
-  "tx-signed": { tx: Transaction, context?: Json };
-  "tx-submitted": { txHash: TxHash, context?: Json };
+  "tx-signed": { tx: Transaction; context?: Json };
+  "tx-submitted": { txHash: TxHash; context?: Json };
 };
 
 // We separate this tiny interface so we can plug in quickly not only cardano-connector
 // but also blockfrost or mock connectors for testing.
 export type WalletBackendBase = {
-  getBalance: (vKey: Ed25519VerificationKey) => Promise<Result<Lovelace, JsonError>>;
+  getBalance: (
+    vKey: Ed25519VerificationKey,
+  ) => Promise<Result<Lovelace, JsonError>>;
   networkMagicNumber: NetworkMagicNumber;
   submit: (tx: Transaction) => Promise<Result<TxHash, HttpEndpointError>>;
-  utxosAtAddress: (address: Address) => Promise<Result<Array<TransactionUnspentOutput>, HttpEndpointError>>;
+  utxosAtAddress: (
+    address: Address,
+  ) => Promise<Result<Array<TransactionUnspentOutput>, HttpEndpointError>>;
   // utxosAtAddress(address: Address): Promise<Result<Array<TransactionUnspentOutput>, JsonError>>;
 };
 
@@ -55,15 +73,14 @@ export type FailedFetch = {
 
 // TODO: Refactor and xtract BalanceFetch
 // into something like `Cyclical<response>`
-export type BalanceFetch =
-  | SuccessfulFetch
-  | FailedFetch;
+export type BalanceFetch = SuccessfulFetch | FailedFetch;
 
 export const json2BalanceFetchCodec: JsonCodec<BalanceFetch> = (() => {
-  let json2SuccessfulFetchCodec: JsonCodec<SuccessfulFetch> = jsonCodecs.objectOf({
-    lovelace: Lovelace.jsonCodec,
-    fetchedAt: json2ValidDateCodec,
-  });
+  let json2SuccessfulFetchCodec: JsonCodec<SuccessfulFetch> =
+    jsonCodecs.objectOf({
+      lovelace: Lovelace.jsonCodec,
+      fetchedAt: json2ValidDateCodec,
+    });
   let json2FailedFetchCodec: JsonCodec<FailedFetch> = jsonCodecs.objectOf({
     error: mkIdentityCodec(),
     fetchedAt: json2ValidDateCodec,
@@ -77,14 +94,15 @@ export const json2BalanceFetchCodec: JsonCodec<BalanceFetch> = (() => {
       } else {
         return serFailed(value);
       }
-    }
+    },
   );
 })();
 
 export type BalanceInfo = PollingInfo<Lovelace>;
 export const BalanceInfo = PollingInfo;
 
-export const json2BalanceInfoCodec: JsonCodec<BalanceInfo> = mkJson2PollingInfoCodec(Lovelace.jsonCodec);
+export const json2BalanceInfoCodec: JsonCodec<BalanceInfo> =
+  mkJson2PollingInfoCodec(Lovelace.jsonCodec);
 
 export type SelectUtxosError =
   | { queryError: HttpEndpointError }
@@ -100,11 +118,17 @@ export class Wallet<WalletBackend extends WalletBackendBase> {
   private _balanceInfo: BalanceInfo;
   private _walletBackend: WalletBackend;
   private pollingTimer: ReturnType<typeof setInterval> | null = null;
-  private pollingInterval = Milliseconds.fromNonNegativeInt(NonNegativeInt.fromSmallNumber(0));
+  private pollingInterval = Milliseconds.fromNonNegativeInt(
+    NonNegativeInt.fromSmallNumber(0),
+  );
 
   private readonly eventTarget = new EventTarget();
 
-  constructor(privateKey: Ed25519PrivateKey, walletBackend: WalletBackend, balanceInfo?: BalanceInfo) {
+  constructor(
+    privateKey: Ed25519PrivateKey,
+    walletBackend: WalletBackend,
+    balanceInfo?: BalanceInfo,
+  ) {
     this.privateKey = privateKey;
     this._walletBackend = walletBackend;
     this.networkMagicNumber = walletBackend.networkMagicNumber;
@@ -112,12 +136,17 @@ export class Wallet<WalletBackend extends WalletBackendBase> {
   }
 
   // Restore from mnemonic
-  static async restore<C extends WalletBackendBase>(backend: C, mnemonic: Mnemonic): Promise<Wallet<C>> {
+  static async restore<C extends WalletBackendBase>(
+    backend: C,
+    mnemonic: Mnemonic,
+  ): Promise<Wallet<C>> {
     const privateKey = Ed25519PrivateKey.fromMnemonic(mnemonic);
     return Promise.resolve(new Wallet(privateKey, backend));
   }
 
-  static async create<C extends WalletBackendBase>(backend: C): Promise<{ wallet: Wallet<C>; mnemonic: Mnemonic }> {
+  static async create<C extends WalletBackendBase>(
+    backend: C,
+  ): Promise<{ wallet: Wallet<C>; mnemonic: Mnemonic }> {
     const mnemonic = generateMnemonic("24-words");
     const privateKey = Ed25519PrivateKey.fromMnemonic(mnemonic);
     const wallet = new Wallet(privateKey, backend);
@@ -126,10 +155,15 @@ export class Wallet<WalletBackend extends WalletBackendBase> {
 
   public switchBackend(newBackend: WalletBackend): Result<null, string> {
     if (newBackend.networkMagicNumber !== this.networkMagicNumber) {
-      return err("Cannot switch to a backend with a different network magic number");
+      return err(
+        "Cannot switch to a backend with a different network magic number",
+      );
     }
     this._walletBackend = newBackend;
-    this.emit("backend-changed", { oldBackend: this._walletBackend, newBackend });
+    this.emit("backend-changed", {
+      oldBackend: this._walletBackend,
+      newBackend,
+    });
     return ok(null);
   }
 
@@ -165,29 +199,45 @@ export class Wallet<WalletBackend extends WalletBackendBase> {
     return this._balanceInfo;
   }
 
-  public async selectUtxos(minLovelace: Lovelace): Promise<Result<Array<TransactionUnspentOutput>, SelectUtxosError>> {
+  public async selectUtxos(
+    minLovelace: Lovelace,
+  ): Promise<Result<Array<TransactionUnspentOutput>, SelectUtxosError>> {
     return (await this.walletBackend.utxosAtAddress(this.address))
       .mapErr((error: HttpEndpointError) => {
         return { queryError: error };
       })
       .andThen((result) => {
-        const reduced = result.reduce((acc, utxo) => {
-          if(acc.sum >= minLovelace) return acc;
-          const sum: bigint = acc.sum + utxo.output.value.lovelace;
-          const utxos = [...acc.utxos, utxo];
-          return { sum, utxos };
-        }, { sum: BigInt(0), utxos: [] as Array<TransactionUnspentOutput> });
+        const reduced = result.reduce(
+          (acc, utxo) => {
+            if (acc.sum >= minLovelace) return acc;
+            const sum: bigint = acc.sum + utxo.output.value.lovelace;
+            const utxos = [...acc.utxos, utxo];
+            return { sum, utxos };
+          },
+          { sum: BigInt(0), utxos: [] as Array<TransactionUnspentOutput> },
+        );
         if (reduced.sum >= minLovelace) return ok(reduced.utxos);
-        else return err({ insufficientFunds: {
-          available: unwrapOrPanic(Lovelace.fromBigInt(reduced.sum), "Failed to convert sum of utxos to Lovelace"),
-          required: minLovelace
-        }});
-      })
+        else
+          return err({
+            insufficientFunds: {
+              available: unwrapOrPanic(
+                Lovelace.fromBigInt(reduced.sum),
+                "Failed to convert sum of utxos to Lovelace",
+              ),
+              required: minLovelace,
+            },
+          });
+      });
   }
 
-  private emit<K extends keyof WalletEvents<WalletBackend>>(event: K, payload: WalletEvents<WalletBackend>[K]) {
+  private emit<K extends keyof WalletEvents<WalletBackend>>(
+    event: K,
+    payload: WalletEvents<WalletBackend>[K],
+  ) {
     this.eventTarget.dispatchEvent(
-      new CustomEvent<WalletEvents<WalletBackend>[K]>(event, { detail: payload })
+      new CustomEvent<WalletEvents<WalletBackend>[K]>(event, {
+        detail: payload,
+      }),
     );
   }
 
@@ -195,8 +245,9 @@ export class Wallet<WalletBackend extends WalletBackendBase> {
   // as the listeners will stay in memory otherwise!
   subscribe<K extends keyof WalletEvents<WalletBackend>>(
     event: K,
-    listener: (payload: WalletEvents<WalletBackend>[K]) => void
-  ): () => void {  // returns unsubscribe function — very convenient!
+    listener: (payload: WalletEvents<WalletBackend>[K]) => void,
+  ): () => void {
+    // returns unsubscribe function — very convenient!
     const handler = (e: Event) => {
       const ce = e as WalletEvent<WalletEvents<WalletBackend>[K]>;
       listener(ce.detail);
@@ -218,13 +269,13 @@ export class Wallet<WalletBackend extends WalletBackendBase> {
     this._balanceInfo = this._balanceInfo.mkSuccessor(result);
     result.match(
       (lovelace) => {
-        this.emit('balance-fetched', { currentBalance: lovelace });
-        if(origBalance !== lovelace)
-          this.emit('balance-changed', { newBalance: lovelace });
+        this.emit("balance-fetched", { currentBalance: lovelace });
+        if (origBalance !== lovelace)
+          this.emit("balance-changed", { newBalance: lovelace });
       },
       (error) => {
-        this.emit('balance-update-failed', { error });
-      }
+        this.emit("balance-update-failed", { error });
+      },
     );
   }
 
@@ -233,17 +284,14 @@ export class Wallet<WalletBackend extends WalletBackendBase> {
     let intervalMs = Milliseconds.fromSeconds(interval);
     await this.poll();
     if (this.pollingTimer) {
-      if(this.pollingInterval !== intervalMs) {
+      if (this.pollingInterval !== intervalMs) {
         clearInterval(this.pollingTimer);
       } else {
         return;
       }
     }
     this.pollingInterval = intervalMs;
-    this.pollingTimer = setInterval(() =>
-      this.poll(),
-      Number(intervalMs)
-    );
+    this.pollingTimer = setInterval(() => this.poll(), Number(intervalMs));
   }
 
   // WARNING! Please do not forget to stop polling
@@ -256,16 +304,25 @@ export class Wallet<WalletBackend extends WalletBackendBase> {
     }
   }
 
-  public async sign(tx: Transaction, context?: Json): Promise<Result<Transaction, WasmError>> {
+  public async sign(
+    tx: Transaction,
+    context?: Json,
+  ): Promise<Result<Transaction, WasmError>> {
     return tx.sign(this.privateKey).map((signedTx) => {
-      this.emit("tx-signed", context ? { tx: signedTx, context } : { tx: signedTx });
+      this.emit(
+        "tx-signed",
+        context ? { tx: signedTx, context } : { tx: signedTx },
+      );
       return signedTx;
     });
   }
 
-  public async submit(tx: Transaction, context?: Json): Promise<Result<TxHash, HttpEndpointError>> {
+  public async submit(
+    tx: Transaction,
+    context?: Json,
+  ): Promise<Result<TxHash, HttpEndpointError>> {
     const result = await this.walletBackend.submit(tx);
-    return result.map(txHash => {
+    return result.map((txHash) => {
       this.emit("tx-submitted", context ? { txHash, context } : { txHash });
       return txHash;
     });
@@ -275,7 +332,10 @@ export class Wallet<WalletBackend extends WalletBackendBase> {
 const mkWalletCodec = <Backend extends WalletBackendBase>(
   json2BackendCodec: JsonCodec<Backend>,
 ): JsonCodec<Wallet<Backend>> => {
-  const json2WalletStateRecordCodec:JsonCodec<{ balance_info: BalanceInfo | null, private_key: Ed25519PrivateKey }> = jsonCodecs.objectOf({
+  const json2WalletStateRecordCodec: JsonCodec<{
+    balance_info: BalanceInfo | null;
+    private_key: Ed25519PrivateKey;
+  }> = jsonCodecs.objectOf({
     balance_info: jsonCodecs.nullable(json2BalanceInfoCodec),
     private_key: json2Ed25519PrivateKeyCodec,
   });
@@ -285,28 +345,36 @@ const mkWalletCodec = <Backend extends WalletBackendBase>(
       state: json2WalletStateRecordCodec,
     }),
     (r) => {
-      return new Wallet(r.state.private_key, r.backend, r.state.balance_info || undefined)
+      return new Wallet(
+        r.state.private_key,
+        r.backend,
+        r.state.balance_info || undefined,
+      );
     },
     (wallet) => {
       return {
         backend: wallet.walletBackend,
         state: {
           balance_info: wallet.balanceInfo,
-          private_key: wallet.privateKey
-        }
+          private_key: wallet.privateKey,
+        },
       };
-    }
+    },
   );
-}
+};
 
-export type CardanoConnectorWallet = Wallet<CardanoConnectorWallet.WalletBackend>;
+export type CardanoConnectorWallet =
+  Wallet<CardanoConnectorWallet.WalletBackend>;
 export namespace CardanoConnectorWallet {
   // We additionally store the url
   export type WalletBackend = WalletBackendBase & {
     readonly connector: ConnectorClient;
   };
 
-  export const mkWalletBackendFromConnector = (connector: ConnectorClient, networkMagicNumber: NetworkMagicNumber): WalletBackend => {
+  export const mkWalletBackendFromConnector = (
+    connector: ConnectorClient,
+    networkMagicNumber: NetworkMagicNumber,
+  ): WalletBackend => {
     return {
       connector,
       getBalance: async (vKey: Ed25519VerificationKey) => {
@@ -315,7 +383,7 @@ export namespace CardanoConnectorWallet {
           paymentCredential: {
             type: "PubKeyHash",
             hash: PubKeyHash.fromPubKey(vKey.key),
-          }
+          },
         };
         return (await connector.balance(address)).mapErr((error) => {
           return json2HttpEndpointErrorCodec.serialise(error);
@@ -324,35 +392,43 @@ export namespace CardanoConnectorWallet {
       submit: (tx: Transaction) => connector.submit(tx.toCbor()),
       utxosAtAddress: async (address: Address) => {
         const utxosWithExtraInfo = await connector.utxosAt(address);
-        return utxosWithExtraInfo
-          .map((utxos) => utxos.map((u) => u.out));
+        return utxosWithExtraInfo.map((utxos) => utxos.map((u) => u.out));
       },
       networkMagicNumber,
     };
   };
 
-  export const mkWalletBackendFromUrl = (backendUrl: string, networkMagicNumber: NetworkMagicNumber): WalletBackend => {
+  export const mkWalletBackendFromUrl = (
+    backendUrl: string,
+    networkMagicNumber: NetworkMagicNumber,
+  ): WalletBackend => {
     const connector = mkConnectorClient(backendUrl);
     return mkWalletBackendFromConnector(connector, networkMagicNumber);
-  }
+  };
 
-  export const mkWalletBackend = (connectorOrUrl: ConnectorClient | string, networkMagicNumber: NetworkMagicNumber): WalletBackend => {
-    if(typeof connectorOrUrl === "string") {
+  export const mkWalletBackend = (
+    connectorOrUrl: ConnectorClient | string,
+    networkMagicNumber: NetworkMagicNumber,
+  ): WalletBackend => {
+    if (typeof connectorOrUrl === "string") {
       return mkWalletBackendFromUrl(connectorOrUrl, networkMagicNumber);
     } else {
       return mkWalletBackendFromConnector(connectorOrUrl, networkMagicNumber);
     }
-  }
+  };
 
-  export const createBackend = (backendUrl: string, networkMagicNumber: NetworkMagicNumber): WalletBackend => {
+  export const createBackend = (
+    backendUrl: string,
+    networkMagicNumber: NetworkMagicNumber,
+  ): WalletBackend => {
     return mkWalletBackend(backendUrl, networkMagicNumber);
-  }
+  };
 
   export function fromPrivateKey(
     connectorConfig: string | ConnectorClient,
     networkMagicNumber: NetworkMagicNumber,
     privateKey: Ed25519PrivateKey,
-    balanceInfo?: BalanceInfo
+    balanceInfo?: BalanceInfo,
   ): Wallet<CardanoConnectorWallet.WalletBackend> {
     const walletBackend = mkWalletBackend(connectorConfig, networkMagicNumber);
     return new Wallet(privateKey, walletBackend, balanceInfo);
@@ -383,12 +459,12 @@ export namespace CardanoConnectorWallet {
     }),
     (r) => createBackend(r.backend_url, r.network_magic_number),
     (walletBackend: WalletBackend) => {
-        return {
-          backend_url: walletBackend.connector.baseUrl,
-          network_magic_number: walletBackend.networkMagicNumber,
-          type: "CardanoConnectorWallet.WalletBackend" as const,
-        };
-    }
+      return {
+        backend_url: walletBackend.connector.baseUrl,
+        network_magic_number: walletBackend.networkMagicNumber,
+        type: "CardanoConnectorWallet.WalletBackend" as const,
+      };
+    },
   );
 
   export const json2WalletCodec: JsonCodec<Wallet<WalletBackend>> =
@@ -401,9 +477,13 @@ export namespace BlockfrostWallet {
     readonly projectId: string;
   };
 
-  export const createBackend = (projectId: string): Result<WalletBackend, JsonError> => {
+  export const createBackend = (
+    projectId: string,
+  ): Result<WalletBackend, JsonError> => {
     return mkBlockfrostClient(projectId).map((blockfrostClient) => {
-      let network = Network.fromNetworkMagicNumber(blockfrostClient.networkMagicNumber);
+      let network = Network.fromNetworkMagicNumber(
+        blockfrostClient.networkMagicNumber,
+      );
       return {
         projectId,
         getBalance: async (vKey: Ed25519VerificationKey) => {
@@ -417,7 +497,7 @@ export namespace BlockfrostWallet {
           };
           let addressBech32 = AddressBech32.fromAddress(address);
           return (await blockfrostClient.getAddressInfo(addressBech32))
-            .map(addressInfo => addressInfo.lovelace)
+            .map((addressInfo) => addressInfo.lovelace)
             .mapErr((error) => {
               return json2HttpEndpointErrorCodec.serialise(error);
             });
@@ -427,7 +507,9 @@ export namespace BlockfrostWallet {
           return blockfrostClient.submitTx(txCbor);
         },
         utxosAtAddress: async (address: Address) => {
-          const utxosWithExtraInfo = await blockfrostClient.utxosAt(AddressBech32.fromAddress(address));
+          const utxosWithExtraInfo = await blockfrostClient.utxosAt(
+            AddressBech32.fromAddress(address),
+          );
           return utxosWithExtraInfo;
         },
         networkMagicNumber: blockfrostClient.networkMagicNumber,
@@ -438,18 +520,22 @@ export namespace BlockfrostWallet {
   export async function fromPrivateKey(
     projectId: string,
     privateKey: Ed25519PrivateKey,
-    balanceInfo?: BalanceInfo
+    balanceInfo?: BalanceInfo,
   ): Promise<Result<Wallet<BlockfrostWallet.WalletBackend>, JsonError>> {
     const backendResult = createBackend(projectId);
-    return backendResult.map((backend) => new Wallet(privateKey, backend, balanceInfo));
+    return backendResult.map(
+      (backend) => new Wallet(privateKey, backend, balanceInfo),
+    );
   }
 
   export async function create(
     projectId: string,
-  ): Promise<Result<{ wallet: Wallet<WalletBackend>; mnemonic: Mnemonic }, JsonError>> {
+  ): Promise<
+    Result<{ wallet: Wallet<WalletBackend>; mnemonic: Mnemonic }, JsonError>
+  > {
     const backendResult = createBackend(projectId);
     return backendResult.match(
-      (backend) => Wallet.create(backend).then(res => ok(res)),
+      (backend) => Wallet.create(backend).then((res) => ok(res)),
       (error) => Promise.resolve(err(error)),
     );
   }
@@ -458,7 +544,8 @@ export namespace BlockfrostWallet {
     jsonCodecs.objectOf({
       project_id: jsonCodecs.json2StringCodec,
       type: jsonCodecs.constant("BlockfrostWallet.WalletBackend"),
-    }), {
+    }),
+    {
       deserialise: (r) => {
         return createBackend(r.project_id);
       },
@@ -467,55 +554,66 @@ export namespace BlockfrostWallet {
           project_id: walletBackend.projectId,
           type: "BlockfrostWallet.WalletBackend" as const,
         };
-      }
-    }
+      },
+    },
   );
 
-  export const json2WalletCodec: JsonCodec<Wallet<WalletBackend>>
-    = mkWalletCodec(json2WalletBackendCodec);
+  export const json2WalletCodec: JsonCodec<Wallet<WalletBackend>> =
+    mkWalletCodec(json2WalletBackendCodec);
 }
 
 export type AnyWalletBackend =
-  | CardanoConnectorWallet.WalletBackend
-  | BlockfrostWallet.WalletBackend;
+  CardanoConnectorWallet.WalletBackend | BlockfrostWallet.WalletBackend;
 
-export const isCardanoConnectorBackend = (backend: AnyWalletBackend): backend is CardanoConnectorWallet.WalletBackend => {
+export const isCardanoConnectorBackend = (
+  backend: AnyWalletBackend,
+): backend is CardanoConnectorWallet.WalletBackend => {
   return "connector" in backend;
-}
+};
 
-export const isBlockfrostBackend = (backend: AnyWalletBackend): backend is BlockfrostWallet.WalletBackend => {
+export const isBlockfrostBackend = (
+  backend: AnyWalletBackend,
+): backend is BlockfrostWallet.WalletBackend => {
   return "projectId" in backend;
-}
+};
 
-export type AnyWallet =
-  | CardanoConnectorWallet
-  | BlockfrostWallet
+export type AnyWallet = CardanoConnectorWallet | BlockfrostWallet;
 
-export const isBlockfrostWallet = (wallet: AnyWallet): wallet is BlockfrostWallet => {
+export const isBlockfrostWallet = (
+  wallet: AnyWallet,
+): wallet is BlockfrostWallet => {
   return isBlockfrostBackend(wallet.walletBackend);
-}
+};
 
-export const isCardanoConnectorWallet = (wallet: AnyWallet): wallet is CardanoConnectorWallet => {
+export const isCardanoConnectorWallet = (
+  wallet: AnyWallet,
+): wallet is CardanoConnectorWallet => {
   return isCardanoConnectorBackend(wallet.walletBackend);
-}
-export const json2AnyWalletBackendCodec: JsonCodec<AnyWalletBackend> = jsonCodecs.altJsonCodecs(
-  [CardanoConnectorWallet.json2WalletBackendCodec, BlockfrostWallet.json2WalletBackendCodec],
-  (serConnector, serBlockfrost) => (backend: AnyWalletBackend) => {
-    if (isCardanoConnectorBackend(backend)) {
-      return serConnector(backend);
-    }
-    return serBlockfrost(backend);
-  },
-);
+};
+export const json2AnyWalletBackendCodec: JsonCodec<AnyWalletBackend> =
+  jsonCodecs.altJsonCodecs(
+    [
+      CardanoConnectorWallet.json2WalletBackendCodec,
+      BlockfrostWallet.json2WalletBackendCodec,
+    ],
+    (serConnector, serBlockfrost) => (backend: AnyWalletBackend) => {
+      if (isCardanoConnectorBackend(backend)) {
+        return serConnector(backend);
+      }
+      return serBlockfrost(backend);
+    },
+  );
 
-
-export const json2AnyWalletCodec: JsonCodec<AnyWallet> = jsonCodecs.altJsonCodecs(
-  [CardanoConnectorWallet.json2WalletCodec, BlockfrostWallet.json2WalletCodec],
-  (serConnector, serBlockfrost) => (wallet: AnyWallet) => {
-    if (isCardanoConnectorWallet(wallet)) {
-      return serConnector(wallet);
-   }
-    return serBlockfrost(wallet);
-  },
-);
-
+export const json2AnyWalletCodec: JsonCodec<AnyWallet> =
+  jsonCodecs.altJsonCodecs(
+    [
+      CardanoConnectorWallet.json2WalletCodec,
+      BlockfrostWallet.json2WalletCodec,
+    ],
+    (serConnector, serBlockfrost) => (wallet: AnyWallet) => {
+      if (isCardanoConnectorWallet(wallet)) {
+        return serConnector(wallet);
+      }
+      return serBlockfrost(wallet);
+    },
+  );

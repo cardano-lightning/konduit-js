@@ -1,5 +1,5 @@
 import { err, ok, type Result } from "neverthrow";
-import type { Tagged } from 'type-fest';
+import type { Tagged } from "type-fest";
 import type { JsonCodec, JsonError } from "./json/codecs.js";
 import type { Codec } from "./codec.js";
 
@@ -15,7 +15,7 @@ export namespace HexString {
     if (!hexRegex.test(str)) {
       let errors: string[] = [];
       // Safe loop through enumeration
-      str.split('').forEach((char, i) => {
+      str.split("").forEach((char, i) => {
         if (!hexRegex.test(char)) {
           errors.push(`Invalid character '${char}' at position ${i}`);
         }
@@ -25,15 +25,15 @@ export namespace HexString {
       }
     }
     return ok(str as HexString);
-  }
+  };
   export const fromUint8Array = (arr: Uint8Array): HexString => {
     let str = "";
     for (const byte of arr) {
-      str += byte.toString(16).padStart(2, '0');
+      str += byte.toString(16).padStart(2, "0");
     }
     return str as HexString;
-  }
-};
+  };
+}
 
 // Serialisation/Deserialisation to a typed hex string
 // Given already validated hex string serialised as HexString
@@ -45,9 +45,10 @@ export const toUint8Array = (hexStr: HexString): Uint8Array => {
     bytes[i / 2] = byte;
   }
   return bytes;
-}
+};
 
-export const fromUint8Array = (arr: Uint8Array): HexString => HexString.fromUint8Array(arr);
+export const fromUint8Array = (arr: Uint8Array): HexString =>
+  HexString.fromUint8Array(arr);
 
 export const stringCodec: Codec<string, HexString, JsonError> = {
   deserialise: (data: string): Result<HexString, JsonError> => {
@@ -58,6 +59,7 @@ export const stringCodec: Codec<string, HexString, JsonError> = {
   },
   serialise: (hexStr: HexString): string => {
     return hexStr;
-  }
+  },
 };
-export const jsonCodec: JsonCodec<HexString> = stringCodec as JsonCodec<HexString>;
+export const jsonCodec: JsonCodec<HexString> =
+  stringCodec as JsonCodec<HexString>;

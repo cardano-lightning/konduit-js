@@ -9,13 +9,16 @@ import { useAppBack } from "../composables/history";
 
 // Define props
 const props = defineProps<{
-  back?: string | RouteLocationRaw | [string | RouteLocationRaw, (event: MouseEvent) => void];
+  back?:
+    | string
+    | RouteLocationRaw
+    | [string | RouteLocationRaw, (event: MouseEvent) => void];
   title?: string;
   showFxCurrencySwitcher?: boolean;
   styling?: {
     noMarginBottom?: boolean;
     noBorderBottom?: boolean;
-  },
+  };
   subsection?: string;
 }>();
 
@@ -29,47 +32,46 @@ const currentPageName = computed(() => {
 const fx = useFx();
 
 const backTarget = computed((): RouteLocationRaw | null => {
-  if (!props.back) return null
-  if (typeof props.back === 'string') return props.back
+  if (!props.back) return null;
+  if (typeof props.back === "string") return props.back;
   if (Array.isArray(props.back)) return props.back[0];
-  return null
-})
+  return null;
+});
 
-const appBack = useAppBack(backTarget)
+const appBack = useAppBack(backTarget);
 
 const handleBackClick = (e: MouseEvent) => {
   if (Array.isArray(props.back)) {
-    props.back[1]?.(e)          // extra handler
+    props.back[1]?.(e); // extra handler
   }
-  appBack.handleClick(e)
-}
+  appBack.handleClick(e);
+};
 
 const back = {
   href: appBack.href,
-  handleClick: handleBackClick
-} as const
+  handleClick: handleBackClick,
+} as const;
 
 const headerClasses = computed(() => {
   return {
-    'index-header': isIndex.value,
-    'regular-header': !isIndex.value,
-    'no-margin-bottom': props.styling?.noMarginBottom,
-    'no-border-bottom': props.styling?.noBorderBottom
+    "index-header": isIndex.value,
+    "regular-header": !isIndex.value,
+    "no-margin-bottom": props.styling?.noMarginBottom,
+    "no-border-bottom": props.styling?.noBorderBottom,
   };
 });
 </script>
 
 <template>
-  <header
-    v-if="isIndex"
-    :class="headerClasses"
-    aria-label="Home"
-  >
+  <header v-if="isIndex" :class="headerClasses" aria-label="Home">
     <div v-if="isIndex" class="header-left">&nbsp;</div>
     <h1><KonduitLogo /></h1>
     <div class="header-right">
       <slot name="header-right">
-      <CurrencySwitch v-model="fx.currentCurrency.value" v-if="props.showFxCurrencySwitcher" />
+        <CurrencySwitch
+          v-model="fx.currentCurrency.value"
+          v-if="props.showFxCurrencySwitcher"
+        />
       </slot>
     </div>
   </header>
@@ -86,7 +88,10 @@ const headerClasses = computed(() => {
     </h1>
     <div class="header-right">
       <slot name="header-right">
-      <CurrencySwitch v-model="fx.currentCurrency.value" v-if="props.showFxCurrencySwitcher" />
+        <CurrencySwitch
+          v-model="fx.currentCurrency.value"
+          v-if="props.showFxCurrencySwitcher"
+        />
       </slot>
     </div>
   </header>
@@ -103,7 +108,8 @@ header {
 /* Unfortunatelly this is rather manually calculated to match the final height */
 /* 1.2 * 1.4rem = 1.68rem total line height */
 header.index-header {
-  padding: calc(var(--main-container-padding) - 0.25rem) 0 calc(var(--data-listing-gap) - 0.25rem);
+  padding: calc(var(--main-container-padding) - 0.25rem) 0
+    calc(var(--data-listing-gap) - 0.25rem);
 }
 
 /* Special sizing for the Konduit logo on index header */
@@ -120,12 +126,12 @@ header .header-left {
   cursor: pointer;
 }
 
-  header .header-left :deep(svg),
-  header .header-right :deep(svg) {
-    height: 1.2rem;
-    stroke: var(--primary-color);
-    stroke-width: 1.5;
-  }
+header .header-left :deep(svg),
+header .header-right :deep(svg) {
+  height: 1.2rem;
+  stroke: var(--primary-color);
+  stroke-width: 1.5;
+}
 
 header h1 {
   align-items: center;
@@ -139,10 +145,10 @@ header h1 {
   text-align: center;
 }
 
-  header.regular-header h1 :deep(svg) {
-    flex-grow: 0;
-    stroke: var(--primary-color) !important;
-  }
+header.regular-header h1 :deep(svg) {
+  flex-grow: 0;
+  stroke: var(--primary-color) !important;
+}
 
 header {
   border-bottom: 1px solid var(--frame-border-color);

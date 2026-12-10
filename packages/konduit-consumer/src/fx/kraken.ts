@@ -10,46 +10,39 @@ import {
   type HttpEndpointError,
 } from "../http.js";
 import { ValidDate } from "../time/absolute.js";
-import {
-  type CurrencyUnit,
-  type Fx,
-  ExchangeRate,
-} from "./core.js";
+import { type CurrencyUnit, type Fx, ExchangeRate } from "./core.js";
 import { NonNegativeDecimal, PositiveDecimal } from "@konduit/codec/decimals";
 import { unwrapOrPanic } from "../neverthrow.js";
 
-export type AdaPairTicker =
-  | "ADAAUD"
-  | "ADAEUR"
-  | "ADAGBP"
-  | "ADAUSD";
+export type AdaPairTicker = "ADAAUD" | "ADAEUR" | "ADAGBP" | "ADAUSD";
 
 export type BtcPairTicker =
-  | "XBTCHF"
-  | "XXBTZEUR"
-  | "XXBTZGBP"
-  | "XXBTZJPY"
-  | "XXBTZUSD";
+  "XBTCHF" | "XXBTZEUR" | "XXBTZGBP" | "XXBTZJPY" | "XXBTZUSD";
 
-export type BridgePairTicker =
-  | "EURCHF"
-  | "ZUSDZJPY";
+export type BridgePairTicker = "EURCHF" | "ZUSDZJPY";
 
 export type KrakenPairTicker = AdaPairTicker | BtcPairTicker | BridgePairTicker;
 
-export const mkNullFallbackCodec = <T>(codec: JsonCodec<T>): JsonCodec<T | null> => {
+export const mkNullFallbackCodec = <T>(
+  codec: JsonCodec<T>,
+): JsonCodec<T | null> => {
   return {
     deserialise: (json) => {
-      return codec.deserialise(json).orElse(() => ok(null)) as Result<T | null, jsonCodecs.JsonError>
+      return codec.deserialise(json).orElse(() => ok(null)) as Result<
+        T | null,
+        jsonCodecs.JsonError
+      >;
     },
     serialise: (v) => {
-      if(v == null) return null;
+      if (v == null) return null;
       return codec.serialise(v);
-    }
-  }
-}
+    },
+  };
+};
 
-const json2PositiveDecimalOrNullFallback = mkNullFallbackCodec(PositiveDecimal.jsonCodec);
+const json2PositiveDecimalOrNullFallback = mkNullFallbackCodec(
+  PositiveDecimal.jsonCodec,
+);
 
 // `null` were introduced to non critical
 // properties which can from time to time
@@ -87,8 +80,8 @@ export type KrakenTicker = {
     last24h: NonNegativeInt;
   };
   volume: {
-    today: NonNegativeDecimal,
-    last24h: NonNegativeDecimal
+    today: NonNegativeDecimal;
+    last24h: NonNegativeDecimal;
   };
 };
 
@@ -149,17 +142,14 @@ export namespace KrakenTicker {
       ),
       l: jsonCodecs.tupleOf(
         json2PositiveDecimalOrNullFallback,
-        json2PositiveDecimalOrNullFallback
+        json2PositiveDecimalOrNullFallback,
       ),
       o: PositiveDecimal.jsonCodec,
       p: jsonCodecs.tupleOf(
         json2PositiveDecimalOrNullFallback,
-        json2PositiveDecimalOrNullFallback
+        json2PositiveDecimalOrNullFallback,
       ),
-      t: jsonCodecs.tupleOf(
-        NonNegativeInt.jsonCodec,
-        NonNegativeInt.jsonCodec,
-      ),
+      t: jsonCodecs.tupleOf(NonNegativeInt.jsonCodec, NonNegativeInt.jsonCodec),
       v: jsonCodecs.tupleOf(
         NonNegativeDecimal.jsonCodec,
         NonNegativeDecimal.jsonCodec,
@@ -214,118 +204,133 @@ export namespace KrakenTicker {
       };
     },
     (t) => ({
-      a: [
-        t.ask.price,
-        t.ask.wholeLotVolume,
-        t.ask.lotVolume,
-      ] as [PositiveDecimal, NonNegativeBigInt, PositiveDecimal],
-      b: [
-        t.bid.price,
-        t.bid.wholeLotVolume,
-        t.bid.lotVolume,
-      ] as [PositiveDecimal, NonNegativeBigInt, PositiveDecimal],
-      h: [
-        t.high.today,
-        t.high.last24h,
-      ] as [PositiveDecimal | null, PositiveDecimal | null],
-      c: [
-        t.lastTradeClosed.price,
-        t.lastTradeClosed.lotVolume,
-      ] as [PositiveDecimal, PositiveDecimal],
-      l: [
-        t.low.today,
-        t.low.last24h,
-      ] as [PositiveDecimal | null, PositiveDecimal | null],
+      a: [t.ask.price, t.ask.wholeLotVolume, t.ask.lotVolume] as [
+        PositiveDecimal,
+        NonNegativeBigInt,
+        PositiveDecimal,
+      ],
+      b: [t.bid.price, t.bid.wholeLotVolume, t.bid.lotVolume] as [
+        PositiveDecimal,
+        NonNegativeBigInt,
+        PositiveDecimal,
+      ],
+      h: [t.high.today, t.high.last24h] as [
+        PositiveDecimal | null,
+        PositiveDecimal | null,
+      ],
+      c: [t.lastTradeClosed.price, t.lastTradeClosed.lotVolume] as [
+        PositiveDecimal,
+        PositiveDecimal,
+      ],
+      l: [t.low.today, t.low.last24h] as [
+        PositiveDecimal | null,
+        PositiveDecimal | null,
+      ],
       o: t.open,
       p: [
         t.priceVolumeWeightedAverage.today,
         t.priceVolumeWeightedAverage.last24h,
       ] as [PositiveDecimal | null, PositiveDecimal | null],
-      t: [
-        t.trades.today,
-        t.trades.last24h,
-      ] as [NonNegativeInt, NonNegativeInt],
-      v: [
-        t.volume.today,
-        t.volume.last24h,
-      ] as [NonNegativeDecimal, NonNegativeDecimal]
+      t: [t.trades.today, t.trades.last24h] as [NonNegativeInt, NonNegativeInt],
+      v: [t.volume.today, t.volume.last24h] as [
+        NonNegativeDecimal,
+        NonNegativeDecimal,
+      ],
     }),
   );
 }
 
 export type KrakenTickersResponse = Record<KrakenPairTicker, KrakenTicker>;
 export namespace KrakenTickersResponse {
-  export const jsonCodec: JsonCodec<KrakenTickersResponse> = jsonCodecs.objectOf({
-    ADAAUD: KrakenTicker.jsonCodec,
-    ADAEUR: KrakenTicker.jsonCodec,
-    ADAGBP: KrakenTicker.jsonCodec,
-    ADAUSD: KrakenTicker.jsonCodec,
-    EURCHF: KrakenTicker.jsonCodec,
-    XBTCHF: KrakenTicker.jsonCodec,
-    XXBTZEUR: KrakenTicker.jsonCodec,
-    XXBTZGBP: KrakenTicker.jsonCodec,
-    XXBTZJPY: KrakenTicker.jsonCodec,
-    XXBTZUSD: KrakenTicker.jsonCodec,
-    ZUSDZJPY: KrakenTicker.jsonCodec,
-  })
+  export const jsonCodec: JsonCodec<KrakenTickersResponse> =
+    jsonCodecs.objectOf({
+      ADAAUD: KrakenTicker.jsonCodec,
+      ADAEUR: KrakenTicker.jsonCodec,
+      ADAGBP: KrakenTicker.jsonCodec,
+      ADAUSD: KrakenTicker.jsonCodec,
+      EURCHF: KrakenTicker.jsonCodec,
+      XBTCHF: KrakenTicker.jsonCodec,
+      XXBTZEUR: KrakenTicker.jsonCodec,
+      XXBTZGBP: KrakenTicker.jsonCodec,
+      XXBTZJPY: KrakenTicker.jsonCodec,
+      XXBTZUSD: KrakenTicker.jsonCodec,
+      ZUSDZJPY: KrakenTicker.jsonCodec,
+    });
 }
 export type KrakenTickersResponseRecord = {
   readonly error: string[];
   readonly result: Record<KrakenPairTicker, KrakenTicker>;
 };
 export namespace KrakenTickersResponseRecord {
-  export const jsonCodec: JsonCodec<KrakenTickersResponseRecord> = jsonCodecs.objectOf({
-    error: jsonCodecs.arrayOf(jsonCodecs.json2StringCodec),
-    result: KrakenTickersResponse.jsonCodec,
-  });
+  export const jsonCodec: JsonCodec<KrakenTickersResponseRecord> =
+    jsonCodecs.objectOf({
+      error: jsonCodecs.arrayOf(jsonCodecs.json2StringCodec),
+      result: KrakenTickersResponse.jsonCodec,
+    });
 }
 
 export type TickerError =
-  | HttpEndpointError
-  | { readonly type: "ApiError"; readonly error: string[] }
+  HttpEndpointError | { readonly type: "ApiError"; readonly error: string[] };
 
 export type KrakenClient = {
   readonly baseUrl: string;
-  getTicker: (pair: KrakenPairTicker) => Promise<Result<KrakenTicker, TickerError>>;
+  getTicker: (
+    pair: KrakenPairTicker,
+  ) => Promise<Result<KrakenTicker, TickerError>>;
   getTickers: () => Promise<Result<KrakenTickersResponse, TickerError>>;
 };
 
-export const mkKrakenClient = (baseUrl: string = "https://api.kraken.com"): KrakenClient => {
+export const mkKrakenClient = (
+  baseUrl: string = "https://api.kraken.com",
+): KrakenClient => {
   const normalisedBase = baseUrl.replace(/\/+$/, "");
 
-  const getTicker = async (pair: KrakenPairTicker): Promise<Result<KrakenTicker, TickerError>> => {
+  const getTicker = async (
+    pair: KrakenPairTicker,
+  ): Promise<Result<KrakenTicker, TickerError>> => {
     const endpoint = mkGetStaticEndpoint(
       normalisedBase,
       `/0/public/Ticker?pair=${encodeURIComponent(pair)}`,
-      ResponseDeserialiser.fromJsonDeserialiser(jsonCodecs.objectOf({
-        error: jsonCodecs.arrayOf(jsonCodecs.json2StringCodec),
-        result: jsonCodecs.dictOf(KrakenTicker.jsonCodec)
-      }).deserialise),
+      ResponseDeserialiser.fromJsonDeserialiser(
+        jsonCodecs.objectOf({
+          error: jsonCodecs.arrayOf(jsonCodecs.json2StringCodec),
+          result: jsonCodecs.dictOf(KrakenTicker.jsonCodec),
+        }).deserialise,
+      ),
     );
     return (await endpoint()).match(
-      (resp) =>  {
-        if(resp.error.length > 0) return err({ type: "ApiError", error: resp.error });
+      (resp) => {
+        if (resp.error.length > 0)
+          return err({ type: "ApiError", error: resp.error });
         const ticker = resp.result[pair] ?? null;
         if (!ticker)
-          return err({ type: "ApiError", error: [`Ticker data for pair ${pair} is missing in response`] });
+          return err({
+            type: "ApiError",
+            error: [`Ticker data for pair ${pair} is missing in response`],
+          });
         return ok(ticker);
       },
-      (error) => err(error)
+      (error) => err(error),
     );
   };
 
-  const getTickers = async (): Promise<Result<KrakenTickersResponse, TickerError>> => {
+  const getTickers = async (): Promise<
+    Result<KrakenTickersResponse, TickerError>
+  > => {
     const endpoint = mkGetStaticEndpoint(
       normalisedBase,
       `/0/public/Ticker`,
-      ResponseDeserialiser.fromJsonDeserialiser(KrakenTickersResponseRecord.jsonCodec.deserialise),
+      ResponseDeserialiser.fromJsonDeserialiser(
+        KrakenTickersResponseRecord.jsonCodec.deserialise,
+      ),
     );
     return (await endpoint()).match(
-      (resp) =>  {
-        if(resp.error.length > 0) return err({ type: "ApiError", error: resp.error });
+      (resp) => {
+        if (resp.error.length > 0)
+          return err({ type: "ApiError", error: resp.error });
         return ok(resp.result);
       },
-      (error) => err(error)
+      (error) => err(error),
     );
   };
 
@@ -345,11 +350,13 @@ export const mkKrakenFxFromTickers = (
 ): Fx => {
   const now = ValidDate.now();
 
-  const mkExchangeRateFromTickerPrice = <U1 extends CurrencyUnit, U2 extends CurrencyUnit>(
+  const mkExchangeRateFromTickerPrice = <
+    U1 extends CurrencyUnit,
+    U2 extends CurrencyUnit,
+  >(
     price: PositiveDecimal,
   ): ExchangeRate<U1, U2> =>
     ExchangeRate.fromPositiveDecimal(price) as ExchangeRate<U1, U2>;
-
 
   const getPrice = (ticker: KrakenTicker): PositiveDecimal => {
     if (strategy === "last-trade-closed") {
@@ -360,7 +367,7 @@ export const mkKrakenFxFromTickers = (
         PositiveDecimal.add(ticker.ask.price, ticker.bid.price),
         PositiveDecimal.fromDigits(2),
       ),
-      `Kraken mid-price calculation failed!`
+      `Kraken mid-price calculation failed!`,
     );
   };
 
@@ -389,6 +396,7 @@ export const mkKrakenFx = async (
 ): Promise<Result<Fx, TickerError>> => {
   const client = mkKrakenClient(baseUrl);
   const tickersResult = await client.getTickers();
-  return tickersResult.map((tickers) => mkKrakenFxFromTickers(tickers, strategy));
-}
-
+  return tickersResult.map((tickers) =>
+    mkKrakenFxFromTickers(tickers, strategy),
+  );
+};

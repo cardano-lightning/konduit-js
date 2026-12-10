@@ -74,7 +74,7 @@ const handleParse = () => {
     },
     (err) => {
       error.value = err.message || "An unknown error occurred during parsing.";
-    }
+    },
   );
   isLoading.value = false;
 };
@@ -142,7 +142,6 @@ watch(invoiceInput, () => {
       <div v-if="parsedData" class="results-card">
         <h2 class="results-header">Parsed Invoice Details</h2>
         <div class="data-list">
-
           <div
             v-for="([key, value], index) in Object.entries(parsedData)"
             :key="index"

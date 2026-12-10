@@ -11,8 +11,13 @@ export const MISSING_PLACEHOLDER = "N/A";
  * @param {number} suffixLen - The number of characters to keep at the end.
  * @returns {string} The abbreviated string.
  */
-export const abbreviate = (str: string | null | undefined, prefixLen: number = 8, suffixLen: number = 8, placeholder: string = MISSING_PLACEHOLDER): string => {
-  if(str == null || str === undefined) {
+export const abbreviate = (
+  str: string | null | undefined,
+  prefixLen: number = 8,
+  suffixLen: number = 8,
+  placeholder: string = MISSING_PLACEHOLDER,
+): string => {
+  if (str == null || str === undefined) {
     return placeholder;
   }
   if (str.length <= prefixLen + suffixLen) {
@@ -21,16 +26,26 @@ export const abbreviate = (str: string | null | undefined, prefixLen: number = 8
   return `${str.substring(0, prefixLen)}...${str.substring(str.length - suffixLen)}`;
 };
 
-export const hex = (bytes: Uint8Array | null | undefined, hexPrefix: string = "0x", placeholder: string = MISSING_PLACEHOLDER): string => {
-  if(bytes == null || bytes === undefined) return placeholder;
+export const hex = (
+  bytes: Uint8Array | null | undefined,
+  hexPrefix: string = "0x",
+  placeholder: string = MISSING_PLACEHOLDER,
+): string => {
+  if (bytes == null || bytes === undefined) return placeholder;
   return `${hexPrefix}${HexString.fromUint8Array(bytes)}`;
-}
+};
 
-export const abbreviateHex = (bytes: Uint8Array | null | undefined, prefixLen: number = 8, suffixLen: number = 8, hexPrefix: string = "0x", placeholder: string = MISSING_PLACEHOLDER): string => {
-  if(bytes == null || bytes === undefined) return placeholder;
+export const abbreviateHex = (
+  bytes: Uint8Array | null | undefined,
+  prefixLen: number = 8,
+  suffixLen: number = 8,
+  hexPrefix: string = "0x",
+  placeholder: string = MISSING_PLACEHOLDER,
+): string => {
+  if (bytes == null || bytes === undefined) return placeholder;
   const hexStr = `${hex(bytes, hexPrefix, placeholder)}`;
   return abbreviate(hexStr, prefixLen, suffixLen, placeholder);
-}
+};
 
 /**
  * Processes a byte array (Uint8Array).
@@ -40,7 +55,10 @@ export const abbreviateHex = (bytes: Uint8Array | null | undefined, prefixLen: n
  * @param {Uint8Array} bytes The byte array to process.
  * @returns {string} The decoded alphanumeric string or a hex string.
  */
-export function formatBytesAlphanumericOrHex(bytes: Uint8Array, hexPrefix: string = "0x"): string {
+export function formatBytesAlphanumericOrHex(
+  bytes: Uint8Array,
+  hexPrefix: string = "0x",
+): string {
   const isStrictlyAlphanumeric = Array.from(bytes).every((b) => {
     const isNum = b >= 48 && b <= 57; // 0-9
     const isUpper = b >= 65 && b <= 90; // A-Z
@@ -55,8 +73,11 @@ export function formatBytesAlphanumericOrHex(bytes: Uint8Array, hexPrefix: strin
   return `${hexPrefix}${hex(bytes)}`;
 }
 
-export function orPlaceholder(value: string | null | undefined, placeholder: string = MISSING_PLACEHOLDER): string {
-  if(value == null || value === undefined || value === '') {
+export function orPlaceholder(
+  value: string | null | undefined,
+  placeholder: string = MISSING_PLACEHOLDER,
+): string {
+  if (value == null || value === undefined || value === "") {
     return placeholder;
   }
   return value;

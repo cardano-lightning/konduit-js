@@ -13,7 +13,13 @@ import {
 import { CborTag, CborSimpleValue, cborUndefined, cborNull } from "../core.js";
 import { CborReader, CborReaderState } from "../CborReader.js";
 import { CborWriter } from "../CborWriter.js";
-import type { Codec, Deserialiser, ExtractCodecInput, Serialiser, UnionOfCodecsOutputs } from "../../codec.js";
+import type {
+  Codec,
+  Deserialiser,
+  ExtractCodecInput,
+  Serialiser,
+  UnionOfCodecsOutputs,
+} from "../../codec.js";
 import * as codec from "../../codec.js";
 import type { JsonCodec, JsonError } from "../../json/codecs.js";
 import { isJson, stringify, type Json } from "../../json.js";
@@ -50,7 +56,7 @@ export type CborMatcher<T> = {
 
 export const matchCbor = <T>(cbor: Cbor, matcher: CborMatcher<T>): T => {
   if (typeof cbor === "bigint") {
-      return matcher.onInteger(cbor);
+    return matcher.onInteger(cbor);
   }
 
   if (cbor instanceof Uint8Array) {
@@ -115,31 +121,52 @@ export const matchCbor = <T>(cbor: Cbor, matcher: CborMatcher<T>): T => {
 // Debugging helper
 const cborReaderStateToString = (state: CborReaderState): string => {
   switch (state) {
-    case CborReaderState.Undefined: return "Undefined";
-    case CborReaderState.UnsignedInteger: return "UnsignedInteger";
-    case CborReaderState.NegativeInteger: return "NegativeInteger";
-    case CborReaderState.ByteString: return "ByteString";
-    case CborReaderState.StartIndefiniteLengthByteString: return "StartIndefiniteLengthByteString";
-    case CborReaderState.EndIndefiniteLengthByteString: return "EndIndefiniteLengthByteString";
-    case CborReaderState.TextString: return "TextString";
-    case CborReaderState.StartIndefiniteLengthTextString: return "StartIndefiniteLengthTextString";
-    case CborReaderState.EndIndefiniteLengthTextString: return "EndIndefiniteLengthTextString";
-    case CborReaderState.StartArray: return "StartArray";
-    case CborReaderState.EndArray: return "EndArray";
-    case CborReaderState.StartMap: return "StartMap";
-    case CborReaderState.EndMap: return "EndMap";
-    case CborReaderState.Tag: return "Tag";
-    case CborReaderState.SimpleValue: return "SimpleValue";
-    case CborReaderState.HalfPrecisionFloat: return "HalfPrecisionFloat";
-    case CborReaderState.SinglePrecisionFloat: return "SinglePrecisionFloat";
-    case CborReaderState.DoublePrecisionFloat: return "DoublePrecisionFloat";
-    case CborReaderState.Null: return "Null";
-    case CborReaderState.Boolean: return "Boolean";
-    case CborReaderState.Finished: return "Finished";
-    default: return `Unknown(${state})`;
+    case CborReaderState.Undefined:
+      return "Undefined";
+    case CborReaderState.UnsignedInteger:
+      return "UnsignedInteger";
+    case CborReaderState.NegativeInteger:
+      return "NegativeInteger";
+    case CborReaderState.ByteString:
+      return "ByteString";
+    case CborReaderState.StartIndefiniteLengthByteString:
+      return "StartIndefiniteLengthByteString";
+    case CborReaderState.EndIndefiniteLengthByteString:
+      return "EndIndefiniteLengthByteString";
+    case CborReaderState.TextString:
+      return "TextString";
+    case CborReaderState.StartIndefiniteLengthTextString:
+      return "StartIndefiniteLengthTextString";
+    case CborReaderState.EndIndefiniteLengthTextString:
+      return "EndIndefiniteLengthTextString";
+    case CborReaderState.StartArray:
+      return "StartArray";
+    case CborReaderState.EndArray:
+      return "EndArray";
+    case CborReaderState.StartMap:
+      return "StartMap";
+    case CborReaderState.EndMap:
+      return "EndMap";
+    case CborReaderState.Tag:
+      return "Tag";
+    case CborReaderState.SimpleValue:
+      return "SimpleValue";
+    case CborReaderState.HalfPrecisionFloat:
+      return "HalfPrecisionFloat";
+    case CborReaderState.SinglePrecisionFloat:
+      return "SinglePrecisionFloat";
+    case CborReaderState.DoublePrecisionFloat:
+      return "DoublePrecisionFloat";
+    case CborReaderState.Null:
+      return "Null";
+    case CborReaderState.Boolean:
+      return "Boolean";
+    case CborReaderState.Finished:
+      return "Finished";
+    default:
+      return `Unknown(${state})`;
   }
 };
-
 
 export const deserialiseCbor = (bytes: Uint8Array): Result<Cbor, JsonError> => {
   const reader = new CborReader(bytes);
@@ -191,15 +218,15 @@ export const deserialiseCbor = (bytes: Uint8Array): Result<Cbor, JsonError> => {
           return reader.readTag().andThen((tag) =>
             readValue().map((value) => {
               return { tag, value } as Cbor;
-            })
+            }),
           );
 
         default:
           // Arrays, maps, tags, floats, etc. are not yet supported in this step.
           return err(
             `deserialiseCbor: unsupported initial CBOR state ${state} (${cborReaderStateToString(
-              state
-            )})`
+              state,
+            )})`,
           );
       }
     });
@@ -255,7 +282,7 @@ export const deserialiseCbor = (bytes: Uint8Array): Result<Cbor, JsonError> => {
                 readValue().map((value) => {
                   map.set(key, value);
                   return map;
-                })
+                }),
               )
               .andThen(() => loop());
           });
@@ -263,7 +290,9 @@ export const deserialiseCbor = (bytes: Uint8Array): Result<Cbor, JsonError> => {
         return loop().map((m) => new Indefinite(m));
       } else {
         // Definite-length map
-        const loop = (remainingPairs: number): Result<Map<Cbor, Cbor>, JsonError> => {
+        const loop = (
+          remainingPairs: number,
+        ): Result<Map<Cbor, Cbor>, JsonError> => {
           if (remainingPairs === 0) {
             return reader.readEndMap().map(() => map);
           }
@@ -272,7 +301,7 @@ export const deserialiseCbor = (bytes: Uint8Array): Result<Cbor, JsonError> => {
               readValue().map((value) => {
                 map.set(key, value);
                 return map;
-              })
+              }),
             )
             .andThen(() => loop(remainingPairs - 1));
         };
@@ -315,7 +344,7 @@ export const serialiseCbor = (value: Cbor): Uint8Array => {
       return;
     }
 
-    if (v as any instanceof Uint8Array) {
+    if ((v as any) instanceof Uint8Array) {
       writer.writeByteString(v);
       return;
     }
@@ -354,7 +383,7 @@ export const serialiseCbor = (value: Cbor): Uint8Array => {
       return;
     }
 
-    if (v as any instanceof Map) {
+    if ((v as any) instanceof Map) {
       // Same as above
       let m = v as Map<Cbor, Cbor>;
       writer.writeStartMap(m.size);
@@ -373,7 +402,7 @@ export const serialiseCbor = (value: Cbor): Uint8Array => {
     }
     // PANIC
     let nodeStr: string;
-    if(isJson(v)) {
+    if (isJson(v)) {
       nodeStr = stringify(v);
     } else {
       nodeStr = stringify(v);
@@ -386,8 +415,8 @@ export const serialiseCbor = (value: Cbor): Uint8Array => {
 
 export const uint8Array2CborCodec: Codec<Uint8Array, Cbor, JsonError> = {
   deserialise: deserialiseCbor,
-  serialise: serialiseCbor
-}
+  serialise: serialiseCbor,
+};
 
 export const cbor2BooleanCodec: CborCodec<boolean> = {
   deserialise: (data: Cbor) => {
@@ -507,33 +536,40 @@ export const indefiniteCbor2MapCodec: CborCodec<Indefinite<Map<Cbor, Cbor>>> = {
 // the reading and writing should lead to identical CBOR bytes.
 export const cbor2NonEmptySetCodec: CborCodec<Cbor[]> = {
   deserialise: (data: Cbor) => {
-    if (typeof data === "object" && data !== null && "tag" in data && "value" in data) {
+    if (
+      typeof data === "object" &&
+      data !== null &&
+      "tag" in data &&
+      "value" in data
+    ) {
       const { tag, value } = data as { tag: CborTag; value: Cbor };
       if (tag === CborTag.Set && Array.isArray(value)) {
         return ok(value);
       }
     }
-    return err(`Expected CBOR tag ${CborTag.Set} with array value for non-empty set but got: ${String(data)}`);
+    return err(
+      `Expected CBOR tag ${CborTag.Set} with array value for non-empty set but got: ${String(data)}`,
+    );
   },
   serialise: (value: Cbor[]): Cbor => {
     return { tag: CborTag.Set, value: Array.from(value) };
   },
 };
 
-export const mkCbor2NonEmptyTypedSetCodec = <T>(itemCodec: CborCodec<T>): CborCodec<T[]> => {
-  return codec.pipe(
-    cbor2NonEmptySetCodec, {
-      deserialise: (set) => {
-        const items = Array.from(set);
-        const results = items.map(item => itemCodec.deserialise(item));
-        return Result.combine(results).map((decodedItems) => decodedItems);
-      },
-      serialise: (items) => {
-        return items.map(item => itemCodec.serialise(item));
-      }
-    }
-  );
-}
+export const mkCbor2NonEmptyTypedSetCodec = <T>(
+  itemCodec: CborCodec<T>,
+): CborCodec<T[]> => {
+  return codec.pipe(cbor2NonEmptySetCodec, {
+    deserialise: (set) => {
+      const items = Array.from(set);
+      const results = items.map((item) => itemCodec.deserialise(item));
+      return Result.combine(results).map((decodedItems) => decodedItems);
+    },
+    serialise: (items) => {
+      return items.map((item) => itemCodec.serialise(item));
+    },
+  });
+};
 
 export type IsIndefinite = Tagged<boolean, "IsIndefinite">;
 export const indefiniteLength = true as IsIndefinite;
@@ -552,7 +588,7 @@ type DictOfOutput<T extends DictFieldCodecs> = {
  */
 export const dictOf = <T extends DictFieldCodecs>(
   indefinite: IsIndefinite,
-  fieldCodecs: T
+  fieldCodecs: T,
 ): CborCodec<DictOfOutput<T>> => {
   return {
     deserialise: (data: Cbor) => {
@@ -575,10 +611,10 @@ export const dictOf = <T extends DictFieldCodecs>(
       let hasErrors = false;
 
       for (const [key, rawVal] of map.entries()) {
-
-        if(typeof key !== "string") {
+        if (typeof key !== "string") {
           hasErrors = true;
-          errors[String(key)] = `Expected string keys in dictOf but got: ${String(key)}`;
+          errors[String(key)] =
+            `Expected string keys in dictOf but got: ${String(key)}`;
           continue;
         }
         const codec = fieldCodecs[key];
@@ -594,7 +630,7 @@ export const dictOf = <T extends DictFieldCodecs>(
           (e) => {
             errors[key] = e;
             hasErrors = true;
-          }
+          },
         );
       }
 
@@ -626,7 +662,7 @@ export const dictOf = <T extends DictFieldCodecs>(
 export const homogeneousMapOf = <K, V>(
   indefinite: IsIndefinite,
   keyCodec: CborCodec<K>,
-  valueCodec: CborCodec<V>
+  valueCodec: CborCodec<V>,
 ): CborCodec<Map<K, V>> => {
   return {
     deserialise: (data: Cbor) => {
@@ -690,9 +726,12 @@ export type OptionalKeyCodec<K> = {
   optional: CborCodec<K>;
 };
 
-export const mkOptionalEntry = (keyCodec: CborCodec<any>, valueCodec: CborCodec<any>): readonly [OptionalKeyCodec<any>, CborCodec<any>] => {
+export const mkOptionalEntry = (
+  keyCodec: CborCodec<any>,
+  valueCodec: CborCodec<any>,
+): readonly [OptionalKeyCodec<any>, CborCodec<any>] => {
   return [{ optional: keyCodec }, valueCodec] as const;
-}
+};
 
 type KeyValueCodecs =
   | readonly [CborCodec<any>, CborCodec<any>]
@@ -706,18 +745,17 @@ type KeyValueCodecs =
  *  - If a KeyCodec is optional, the corresponding entry type becomes `[K, V] | KeyMissing`
  */
 type PairTupleOutput<Pairs extends readonly KeyValueCodecs[]> = {
-  [I in keyof Pairs]:
-    Pairs[I] extends readonly [infer KCodec, infer VCodec]
-      ? KCodec extends OptionalKeyCodec<infer K>
+  [I in keyof Pairs]: Pairs[I] extends readonly [infer KCodec, infer VCodec]
+    ? KCodec extends OptionalKeyCodec<infer K>
+      ? VCodec extends CborCodec<infer V>
+        ? [K, V] | KeyMissing
+        : never
+      : KCodec extends CborCodec<infer K>
         ? VCodec extends CborCodec<infer V>
-          ? [K, V] | KeyMissing
+          ? [K, V]
           : never
-        : KCodec extends CborCodec<infer K>
-          ? VCodec extends CborCodec<infer V>
-            ? [K, V]
-            : never
-          : never
-      : never;
+        : never
+    : never;
 };
 
 /**
@@ -729,9 +767,7 @@ type PairTupleOutput<Pairs extends readonly KeyValueCodecs[]> = {
  *  - We bind entry i in the map to pair i in the tuple. This is how we preserve
  *    tuple shape on top of a map representation.
  */
-export const heterogeneousMapOf = <
-  Pairs extends readonly KeyValueCodecs[]
->(
+export const heterogeneousMapOf = <Pairs extends readonly KeyValueCodecs[]>(
   indefinite: IsIndefinite,
   ...pairs: Pairs
 ): CborCodec<PairTupleOutput<Pairs>> => {
@@ -751,7 +787,7 @@ export const heterogeneousMapOf = <
 
       if (!src) {
         return err(
-          `Expected CBOR map for tupleMapOfPairs but got: ${String(data)}`
+          `Expected CBOR map for tupleMapOfPairs but got: ${String(data)}`,
         );
       }
 
@@ -763,16 +799,18 @@ export const heterogeneousMapOf = <
 
       pairs.forEach(([kCodecOrOptionalCodec, vCodec], index) => {
         const isOptional = "optional" in kCodecOrOptionalCodec;
-        const kCodec = isOptional ? kCodecOrOptionalCodec.optional : kCodecOrOptionalCodec;
+        const kCodec = isOptional
+          ? kCodecOrOptionalCodec.optional
+          : kCodecOrOptionalCodec;
 
-        if(entries.length == 0 && isOptional) {
+        if (entries.length == 0 && isOptional) {
           out[index] = missing;
           return;
         }
 
         const [rawKey, rawVal] = entries.shift()!;
         const dk = kCodec.deserialise(rawKey);
-        if(dk.isErr() && isOptional) {
+        if (dk.isErr() && isOptional) {
           out[index] = missing;
           entries.unshift([rawKey, rawVal]);
           return;
@@ -801,10 +839,12 @@ export const heterogeneousMapOf = <
       pairs.forEach(([kCodecOrOptionalCodec, vCodec], index) => {
         const pairOrMissing = value[index];
         const isOptional = "optional" in kCodecOrOptionalCodec;
-        if(isOptional && pairOrMissing === missing) {
+        if (isOptional && pairOrMissing === missing) {
           return;
         }
-        const kCodec = isOptional ? kCodecOrOptionalCodec.optional : kCodecOrOptionalCodec;
+        const kCodec = isOptional
+          ? kCodecOrOptionalCodec.optional
+          : kCodecOrOptionalCodec;
         const [k, v] = pairOrMissing as any;
         const cborKey = kCodec.serialise(k);
         const cborVal = vCodec.serialise(v);
@@ -819,8 +859,12 @@ export const heterogeneousMapOf = <
 export const tupleOf = <Codecs extends readonly CborCodec<any>[]>(
   indefinite: IsIndefinite,
   ...codecs: Codecs
-): CborCodec<{ [K in keyof Codecs]: Codecs[K] extends CborCodec<infer O> ? O : never }> => {
-  type TupleOut = { [K in keyof Codecs]: Codecs[K] extends CborCodec<infer O> ? O : never };
+): CborCodec<{
+  [K in keyof Codecs]: Codecs[K] extends CborCodec<infer O> ? O : never;
+}> => {
+  type TupleOut = {
+    [K in keyof Codecs]: Codecs[K] extends CborCodec<infer O> ? O : never;
+  };
 
   return {
     deserialise: (data: Cbor) => {
@@ -832,12 +876,14 @@ export const tupleOf = <Codecs extends readonly CborCodec<any>[]>(
       } else if (indefinite && isIndefiniteArray(data)) {
         items = data.items;
       } else {
-        return err(`Expecting ${indefinite ? "indefinite" : "definite"} CBOR array for tupleOf but got: ${stringify(data as Json)}`);
+        return err(
+          `Expecting ${indefinite ? "indefinite" : "definite"} CBOR array for tupleOf but got: ${stringify(data as Json)}`,
+        );
       }
 
       if (items.length !== codecs.length) {
         return err(
-          `Expected tuple of length ${codecs.length} but got array of length ${items.length}`
+          `Expected tuple of length ${codecs.length} but got array of length ${items.length}`,
         );
       }
 
@@ -878,7 +924,7 @@ export const tupleOf = <Codecs extends readonly CborCodec<any>[]>(
 
 export const arrayOf = <T>(
   indefinite: IsIndefinite,
-  itemCodec: CborCodec<T>
+  itemCodec: CborCodec<T>,
 ): CborCodec<T[]> => {
   return {
     deserialise: (data: Cbor) => {
@@ -889,7 +935,9 @@ export const arrayOf = <T>(
       } else if (indefinite && isIndefiniteArray(data)) {
         items = data.items;
       } else {
-        return err(`Expecting ${indefinite ? "indefinite" : "definite"} CBOR array for arrayOf but got: ${stringify(data as Json)}`);
+        return err(
+          `Expecting ${indefinite ? "indefinite" : "definite"} CBOR array for arrayOf but got: ${stringify(data as Json)}`,
+        );
       }
 
       const result: T[] = [];
@@ -930,62 +978,78 @@ export const arrayOf = <T>(
 export const altCborCodecs = <Codecs extends readonly CborCodec<any>[]>(
   codecs: [...Codecs],
   caseSerialisers: (
-    ...serialisers: { [K in keyof Codecs]: Codecs[K] extends Codec<Cbor, infer O, any> ? Serialiser<O, Cbor> : never
+    ...serialisers: {
+      [K in keyof Codecs]: Codecs[K] extends Codec<Cbor, infer O, any>
+        ? Serialiser<O, Cbor>
+        : never;
     }
-  ) => Serialiser<UnionOfCodecsOutputs<Codecs>, codec.ExtractCodecInput<Codecs[number]>>
-): Codec<ExtractCodecInput<Codecs[number]>, UnionOfCodecsOutputs<Codecs>, JsonError> => {
+  ) => Serialiser<
+    UnionOfCodecsOutputs<Codecs>,
+    codec.ExtractCodecInput<Codecs[number]>
+  >,
+): Codec<
+  ExtractCodecInput<Codecs[number]>,
+  UnionOfCodecsOutputs<Codecs>,
+  JsonError
+> => {
   const combineErrs = (...errors: JsonError[]): JsonError => errors;
 
-  return codec.altCodecs(
-    codecs,
-    caseSerialisers as any,
-    combineErrs as any
-  );
+  return codec.altCodecs(codecs, caseSerialisers as any, combineErrs as any);
 };
 
 export const string2CborCodec: Codec<string, Cbor, JsonError> = codec.pipe(
-  uint8Array.stringCodec, {
+  uint8Array.stringCodec,
+  {
     deserialise: deserialiseCbor,
-    serialise: serialiseCbor
-  }
+    serialise: serialiseCbor,
+  },
 );
-export const json2CborCodec: JsonCodec<Cbor> = string2CborCodec as JsonCodec<Cbor>;
+export const json2CborCodec: JsonCodec<Cbor> =
+  string2CborCodec as JsonCodec<Cbor>;
 
-export const mkTaggedBytesCborCodec = <T>(tag: string, validate: (arr: Uint8Array) => boolean): Codec<Cbor, T, JsonError> => {
+export const mkTaggedBytesCborCodec = <T>(
+  tag: string,
+  validate: (arr: Uint8Array) => boolean,
+): Codec<Cbor, T, JsonError> => {
   return codec.pipe(
     cbor2ByteStringCodec,
     uint8Array.mkTaggedUint8ArrayCodec<T>(tag, validate),
   );
-}
+};
 
-export const mkCbor2ConstBigIntCodec = <C extends bigint>(bigintConst: C): CborCodec<C> => {
-  return codec.pipe(
-    cbor2IntCodec, {
-      deserialise: (data: bigint) => {
-        if (data === bigintConst) {
-          return ok(data as C);
-        }
-        return err(`Expected constant int value: ${bigintConst} but got: ${data}`);
-      },
-      serialise: (value: bigint): bigint => value,
-    }
-  );
-}
+export const mkCbor2ConstBigIntCodec = <C extends bigint>(
+  bigintConst: C,
+): CborCodec<C> => {
+  return codec.pipe(cbor2IntCodec, {
+    deserialise: (data: bigint) => {
+      if (data === bigintConst) {
+        return ok(data as C);
+      }
+      return err(
+        `Expected constant int value: ${bigintConst} but got: ${data}`,
+      );
+    },
+    serialise: (value: bigint): bigint => value,
+  });
+};
 
 export const cbor2EmbededCborCodec: CborCodec<Cbor> = {
   deserialise: (data: Cbor) => {
-    if(isCborTaggedValue(data) && data.tag === CborTag.EncodedCborDataItem) {
+    if (isCborTaggedValue(data) && data.tag === CborTag.EncodedCborDataItem) {
       const embeddedBytes = cbor2ByteStringCodec.deserialise(data.value);
-      if(embeddedBytes.isErr()) {
-        return err(`Expected byte string in tag ${CborTag.EncodedCborDataItem} but got: ${String(data.value)}`);
+      if (embeddedBytes.isErr()) {
+        return err(
+          `Expected byte string in tag ${CborTag.EncodedCborDataItem} but got: ${String(data.value)}`,
+        );
       }
       return deserialiseCbor(embeddedBytes.value);
     }
-    return err(`Expected CBOR tag ${CborTag.EncodedCborDataItem} for embedded CBOR but got: ${String(data)}`);
+    return err(
+      `Expected CBOR tag ${CborTag.EncodedCborDataItem} for embedded CBOR but got: ${String(data)}`,
+    );
   },
   serialise: (value: Cbor): Cbor => {
     const embeddedBytes = serialiseCbor(value);
     return { tag: CborTag.EncodedCborDataItem, value: embeddedBytes };
   },
 };
-

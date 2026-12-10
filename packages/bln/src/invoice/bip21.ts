@@ -10,9 +10,10 @@ export type Bip21Options<invoice> = {
   label?: string;
   message?: string;
   lightning?: invoice;
-}
+};
 
-export type ParseError = bolt11.ParseError | { type: "UrlDecodingError", message: string };
+export type ParseError =
+  bolt11.ParseError | { type: "UrlDecodingError"; message: string };
 
 export type PaymentRequest<invoice> = {
   address: string;
@@ -21,36 +22,47 @@ export type PaymentRequest<invoice> = {
 
 type DecodeResult<invoice> = Result<PaymentRequest<invoice>, ParseError>;
 
-export function parse(uri: string, urnScheme?: string): DecodeResult<{ invoiceString: string, decoded: DecodedInvoice}> {
+export function parse(
+  uri: string,
+  urnScheme?: string,
+): DecodeResult<{ invoiceString: string; decoded: DecodedInvoice }> {
   const res: DecodeResult<string> = (() => {
     try {
-      return ok(bip21.decode(uri, urnScheme) as {
+      return ok(
+        bip21.decode(uri, urnScheme) as {
           address: string;
           options: Bip21Options<string>;
-      });
+        },
+      );
     } catch (e) {
-      return err({ type: "UrlDecodingError", message: (e as Error).message } as ParseError);
+      return err({
+        type: "UrlDecodingError",
+        message: (e as Error).message,
+      } as ParseError);
     }
   })();
   return res.andThen((parsedUri: PaymentRequest<string>) => {
-    if(parsedUri.options.lightning) {
+    if (parsedUri.options.lightning) {
       return bolt11.parse(parsedUri.options.lightning).match(
         (invoice) => {
-          let invoiceInfo: { invoiceString: string, decoded: DecodedInvoice } = { invoiceString: parsedUri.options.lightning as string, decoded: invoice };
+          let invoiceInfo: { invoiceString: string; decoded: DecodedInvoice } =
+            {
+              invoiceString: parsedUri.options.lightning as string,
+              decoded: invoice,
+            };
           return ok({
             address: parsedUri.address,
-            options: { ...parsedUri.options, lightning: invoiceInfo }
+            options: { ...parsedUri.options, lightning: invoiceInfo },
           });
         },
         (parseErr) => {
           return err(parseErr as ParseError);
-        }
+        },
       );
     }
     return ok({
       address: parsedUri.address,
-      options: { ...parsedUri.options, lightning: undefined }
+      options: { ...parsedUri.options, lightning: undefined },
     });
   });
 }
-

@@ -1,14 +1,14 @@
 /* eslint-disable no-bitwise */
 /* eslint-disable unicorn/number-literal-case */
-import { CborInitialByte, CborMajorType, CborTag } from './core.js';
-import * as float16 from '../Float16.js';
-import { HexString } from '../hexString.js';
-import * as hexString from '../hexString.js';
-import * as u8a from '../uint8Array.js';
+import { CborInitialByte, CborMajorType, CborTag } from "./core.js";
+import * as float16 from "../Float16.js";
+import { HexString } from "../hexString.js";
+import * as hexString from "../hexString.js";
+import * as u8a from "../uint8Array.js";
 
 // Constants
 const MINUS_ONE = BigInt(-1);
-const SHIFT32 = BigInt('0x100000000');
+const SHIFT32 = BigInt("0x100000000");
 const ONE = 24;
 const TWO = 25;
 const FOUR = 26;
@@ -22,9 +22,13 @@ const INDEFINITE_LENGTH_MAP = 0xbf;
 const HALF = (7 << 5) | 25;
 const FLOAT = (7 << 5) | 26;
 const DOUBLE = (7 << 5) | 27;
-const BUF_NAN = hexString.toUint8Array(HexString.unsafeFromString('ffc00000'));
-const BUF_INF_NEG = hexString.toUint8Array(HexString.unsafeFromString('fff0000000000000'));
-const BUF_INF_POS = hexString.toUint8Array(HexString.unsafeFromString('7ff0000000000000'));
+const BUF_NAN = hexString.toUint8Array(HexString.unsafeFromString("ffc00000"));
+const BUF_INF_NEG = hexString.toUint8Array(
+  HexString.unsafeFromString("fff0000000000000"),
+);
+const BUF_INF_POS = hexString.toUint8Array(
+  HexString.unsafeFromString("7ff0000000000000"),
+);
 
 /** A simple writer for Concise Binary Object Representation (CBOR) encoded data. */
 export class CborWriter {
@@ -154,7 +158,10 @@ export class CborWriter {
    */
   writeInt(value: number | bigint): CborWriter {
     if (value < 0) {
-      this.#writeTypeValue(CborMajorType.NegativeInteger, -(BigInt(value) + 1n));
+      this.#writeTypeValue(
+        CborMajorType.NegativeInteger,
+        -(BigInt(value) + 1n),
+      );
     } else {
       this.#writeTypeValue(CborMajorType.UnsignedInteger, value);
     }
@@ -206,7 +213,7 @@ export class CborWriter {
           this.#pushUInt8(DOUBLE);
           this.writeEncodedValue(b8);
         }
-      }
+      },
     );
 
     return this;

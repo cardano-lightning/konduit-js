@@ -6,7 +6,7 @@ import { type Props as ButtonProps } from "../components/Button.vue";
 import TheHeader from "../components/TheHeader.vue";
 import Form from "../components/Form.vue";
 import { useRegle } from "@regle/core";
-import * as rules from '@regle/rules';
+import * as rules from "@regle/rules";
 import { computed, ref, type ComputedRef, type Ref } from "vue";
 import { FieldWidth } from "../components/Form/core";
 import * as TextField from "../components/Form/TextField.vue";
@@ -22,8 +22,14 @@ import { pipeDeserialisers } from "@konduit/codec";
 import { Ada, Lovelace } from "@konduit/konduit-consumer/cardano";
 import { err, ok, Result } from "neverthrow";
 import { useEmbeddedWalletDetails } from "../composables/walletDetails";
-import { TX_FEE_BUFFER, MIN_ADA_BUFFER } from "@konduit/konduit-consumer/txBuilder";
-import { ruleFromAsyncDeserialiser, ruleFromDeserialiser } from "../utils/regle";
+import {
+  TX_FEE_BUFFER,
+  MIN_ADA_BUFFER,
+} from "@konduit/konduit-consumer/txBuilder";
+import {
+  ruleFromAsyncDeserialiser,
+  ruleFromDeserialiser,
+} from "../utils/regle";
 
 const formatters = useDefaultFormatters();
 
@@ -41,7 +47,7 @@ const adaptorUrlRule = ruleFromAsyncDeserialiser(
       adaptorFullInfo.value = info;
     });
     return result.mapErr((error) => {
-      switch(error.type) {
+      switch (error.type) {
         case "HttpError":
           return `The provided URL returned an HTTP error: ${error.status} ${error.statusText}`;
         case "NetworkError":
@@ -52,41 +58,46 @@ const adaptorUrlRule = ruleFromAsyncDeserialiser(
           return "An unknown error occurred while validating the provided URL.";
       }
     });
-  }
+  },
 );
 
-const adaRule = ruleFromDeserialiser<Ada>((() => {
-  const adaDeserialiser = codec.pipe(
-    string2IntCodec,
-    Ada.intCodec,
-  ).deserialise;
-  return pipeDeserialisers(
-    adaDeserialiser,
-    (ada) => {
-      if(ada == 0) {
-        return err("You can not open a channel with zero amount. Please provide a positive amount of ADA.");
+const adaRule = ruleFromDeserialiser<Ada>(
+  (() => {
+    const adaDeserialiser = codec.pipe(
+      string2IntCodec,
+      Ada.intCodec,
+    ).deserialise;
+    return pipeDeserialisers(adaDeserialiser, (ada) => {
+      if (ada == 0) {
+        return err(
+          "You can not open a channel with zero amount. Please provide a positive amount of ADA.",
+        );
       }
-      if(Ada.ord.isLessThan(ada, Ada.fromDigits(2))) {
-        return err("The minimum amount for channel opening is 2 ADA. Please provide an amount equal or greater than that.");
+      if (Ada.ord.isLessThan(ada, Ada.fromDigits(2))) {
+        return err(
+          "The minimum amount for channel opening is 2 ADA. Please provide an amount equal or greater than that.",
+        );
       }
       const lovelace = Lovelace.fromAda(ada);
-      const maxLovelace = Lovelace.subtractAbs(walletBalance.value, Lovelace.fromAda(Ada.fromDigits(2)));
-      if(Lovelace.ord.isGreaterThan(lovelace, maxLovelace)) {
+      const maxLovelace = Lovelace.subtractAbs(
+        walletBalance.value,
+        Lovelace.fromAda(Ada.fromDigits(2)),
+      );
+      if (Lovelace.ord.isGreaterThan(lovelace, maxLovelace)) {
         return err(
-          `You have ${formatters.formatAda(walletBalance.value)} available in your wallet, but you need to keep at least 2 ADA for fees. Please provide an amount equal or less than ${formatters.formatAda(maxLovelace)}.`
+          `You have ${formatters.formatAda(walletBalance.value)} available in your wallet, but you need to keep at least 2 ADA for fees. Please provide an amount equal or less than ${formatters.formatAda(maxLovelace)}.`,
         );
       }
       return ok(ada);
-    }
-  );
-
-})());
+    });
+  })(),
+);
 
 const formState = (() => {
   return {
-    adaptorUrl: ref('https://preprod-adaptor.ferret.channel'),
-    amount: ref(''),
-    currency: ref('ADA'),
+    adaptorUrl: ref("https://preprod-adaptor.ferret.channel"),
+    amount: ref(""),
+    currency: ref("ADA"),
   };
 })();
 
@@ -109,30 +120,32 @@ const { r$ } = useRegle(formState, {
 r$.adaptorUrl.$touch();
 
 const isValid = (dirty: boolean, valid: boolean) => {
-  if(!dirty) return null;
+  if (!dirty) return null;
   return valid;
 };
 
-const isFormFieldName = (name: string): name is ("adaptorUrl" | "amount" | "currency") => {
+const isFormFieldName = (
+  name: string,
+): name is "adaptorUrl" | "amount" | "currency" => {
   return ["adaptorUrl", "amount", "currency"].includes(name);
 };
 
 const touch = (fieldName: string) => {
-  if(isFormFieldName(fieldName)) {
+  if (isFormFieldName(fieldName)) {
     const field = r$[fieldName];
-    if(field && !field.$dirty) {
+    if (field && !field.$dirty) {
       field.$touch();
     }
   }
 };
 
-const openingOperationCostMargin = Lovelace.unsafeAdd(TX_FEE_BUFFER, MIN_ADA_BUFFER);
+const openingOperationCostMargin = Lovelace.unsafeAdd(
+  TX_FEE_BUFFER,
+  MIN_ADA_BUFFER,
+);
 
 const maxAmount = computed(() => {
-  return Lovelace.subtractAbs(
-    walletBalance.value,
-    openingOperationCostMargin,
-  );
+  return Lovelace.subtractAbs(walletBalance.value, openingOperationCostMargin);
 });
 
 const notifications = useNotifications();
@@ -143,10 +156,7 @@ const fields = computed(() => {
     amount: {
       errors: r$.amount.$errors,
       fieldWidth: FieldWidth.half,
-      isValid: isValid(
-        r$.amount.$dirty,
-        r$.amount.$rules.ada.$valid,
-      ),
+      isValid: isValid(r$.amount.$dirty, r$.amount.$rules.ada.$valid),
       label: "Amount",
       placeholder: `${formatters.formatAda(minAda)} - ${formatters.formatAda(maxAmount.value)}`,
       type: TextField.number,
@@ -163,7 +173,10 @@ const fields = computed(() => {
     },
     adaptorUrl: {
       fieldWidth: FieldWidth.full,
-      isValid: isValid(r$.adaptorUrl.$dirty, r$.adaptorUrl.$rules.adaptorUrl.$valid),
+      isValid: isValid(
+        r$.adaptorUrl.$dirty,
+        r$.adaptorUrl.$rules.adaptorUrl.$valid,
+      ),
       label: "Adaptor's URL",
       type: TextField.url,
       placeholder: "https://example-adaptor.com",
@@ -172,7 +185,7 @@ const fields = computed(() => {
   };
 });
 
-const debugInfo = ref(null) as Ref<Json>
+const debugInfo = ref(null) as Ref<Json>;
 
 const submitting = ref(false);
 
@@ -180,8 +193,14 @@ const handleSubmit = async () => {
   if (r$.$ready && submitting.value === false) {
     let ada = r$.amount.$rules.ada.$metadata.value;
     let adaptorFullInfo = r$.adaptorUrl.$rules.adaptorUrl.$metadata.value;
-    if(konduitConsumer.value == null || ada == null || adaptorFullInfo == null) {
-      notifications.error("Criticial - cannot add channel: app state is inconsistent");
+    if (
+      konduitConsumer.value == null ||
+      ada == null ||
+      adaptorFullInfo == null
+    ) {
+      notifications.error(
+        "Criticial - cannot add channel: app state is inconsistent",
+      );
       return;
     }
     submitting.value = true;
@@ -192,13 +211,17 @@ const handleSubmit = async () => {
     submitting.value = false;
     return openningResult.match(
       (_channel) => {
-        const redirectTo = router.currentRoute.value.query.redirectTo ? String(router.currentRoute.value.query.redirectTo) : { name: 'home' }
+        const redirectTo = router.currentRoute.value.query.redirectTo
+          ? String(router.currentRoute.value.query.redirectTo)
+          : { name: "home" };
         router.push(redirectTo);
       },
       (error) => {
-          notifications.error(`Failed to open channel. Please try again or contact support if the problem persists.`);
-          debugInfo.value = error as Json;
-      }
+        notifications.error(
+          `Failed to open channel. Please try again or contact support if the problem persists.`,
+        );
+        debugInfo.value = error as Json;
+      },
     );
   } else {
     notifications.warn("Please fix the errors in the form before submitting.");
@@ -209,20 +232,22 @@ const router = useRouter();
 
 const buttons: ComputedRef<ButtonProps[]> = computed(() => {
   const cancelUrl = (() => {
-    if(invoice.value != null) {
+    if (invoice.value != null) {
       // TODO:
       // We should redirect to the invoice details with notifition
       // about possible cancellation.
       // We sholud also cancel the invoice automatically if it already expired.
-      return { name: 'pay' };
+      return { name: "pay" };
     } else {
-      return { name: 'home' };
+      return { name: "home" };
     }
   })();
   return [
     {
       label: "Go back",
-      action: () => { router.push(cancelUrl); },
+      action: () => {
+        router.push(cancelUrl);
+      },
       primary: false,
     },
     {
@@ -231,7 +256,7 @@ const buttons: ComputedRef<ButtonProps[]> = computed(() => {
       action: handleSubmit,
       primary: true,
     },
-  ]
+  ];
 });
 </script>
 
@@ -239,7 +264,13 @@ const buttons: ComputedRef<ButtonProps[]> = computed(() => {
   <MainContainer :buttons="buttons">
     <TheHeader />
     <div id="container">
-      <Form :buttons="[]" :fields="fields" :formState="formState" :handleSubmit="handleSubmit" :touch="touch" />
+      <Form
+        :buttons="[]"
+        :fields="fields"
+        :formState="formState"
+        :handleSubmit="handleSubmit"
+        :touch="touch"
+      />
       <DebugCallout :debugInfo="debugInfo" />
     </div>
   </MainContainer>
@@ -252,4 +283,3 @@ const buttons: ComputedRef<ButtonProps[]> = computed(() => {
   gap: var(--data-listing-gap);
 }
 </style>
-

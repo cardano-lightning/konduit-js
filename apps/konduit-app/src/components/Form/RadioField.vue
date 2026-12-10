@@ -7,16 +7,15 @@ export const radio: RadioFieldType = "radio";
 
 export type Option =
   | {
-    value: string;
-    label: string;
-    disabled?: boolean;
-    icon?: string;
-  }
+      value: string;
+      label: string;
+      disabled?: boolean;
+      icon?: string;
+    }
   | string;
 
 export type Layout =
-  | { type: "stacked" }
-  | { type: "inline"; maxItemsPerRow?: number };
+  { type: "stacked" } | { type: "inline"; maxItemsPerRow?: number };
 
 export type UnboundProps = BaseFieldProps & {
   type: RadioFieldType;
@@ -29,7 +28,6 @@ export type Props = UnboundProps & {
   state: Ref<string>;
   touch: () => void;
 };
-
 </script>
 
 <script setup lang="ts">
@@ -51,16 +49,16 @@ const hasErrors = (opt: Option): boolean => {
   const value = optValue(opt);
   return extractFieldErrorsMessages(value, props.errors || []).length > 0;
 };
-
 </script>
 
 <template>
   <fieldset
-    :class="['radio-group', props.layout?.type? props.layout.type:'stacked']"
+    :class="['radio-group', props.layout?.type ? props.layout.type : 'stacked']"
     :style="{
-      '--max-items-per-row': props.layout && props.layout.type === 'inline' ?
-        (props.layout.maxItemsPerRow || 3)
-        : 'auto'
+      '--max-items-per-row':
+        props.layout && props.layout.type === 'inline'
+          ? props.layout.maxItemsPerRow || 3
+          : 'auto',
     }"
   >
     <div class="radio-options">
@@ -93,14 +91,20 @@ const hasErrors = (opt: Option): boolean => {
         -->
         <label
           :key="optValue(opt)"
-          :class="{ 'has-icon': !!optIcon(opt), 'radio-option': true, error: hasErrors(opt) }"
+          :class="{
+            'has-icon': !!optIcon(opt),
+            'radio-option': true,
+            error: hasErrors(opt),
+          }"
         >
           <input
             type="radio"
             v-model="props.state.value"
             :name="props.name"
             :value="typeof opt === 'string' ? opt : opt.value"
-            :disabled="props.disabled || (typeof opt === 'string' ? false : opt.disabled)"
+            :disabled="
+              props.disabled || (typeof opt === 'string' ? false : opt.disabled)
+            "
             :class="{ 'visually-hidden': !!optIcon(opt) }"
             @change="props.touch()"
           />
@@ -161,7 +165,9 @@ legend {
   object-fit: contain;
   opacity: 0.6;
   padding: 0.25em;
-  transition: filter 0.2s, opacity 0.2s;
+  transition:
+    filter 0.2s,
+    opacity 0.2s;
   width: 1.5em;
 }
 
@@ -174,7 +180,6 @@ legend {
 .has-icon.error img.radio-icon {
   border-color: var(--error-border-color);
 }
-
 
 input.visually-hidden {
   position: absolute;

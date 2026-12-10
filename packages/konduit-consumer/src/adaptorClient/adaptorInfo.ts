@@ -10,12 +10,15 @@ import type { Json } from "@konduit/codec/json";
 import type { Tagged } from "type-fest";
 
 // Created from info endpoint or deserialisation
-export type AdaptorEd25519VerificationKey = Tagged<Ed25519VerificationKey, "AdaptorEd25519VerificationKey">;
+export type AdaptorEd25519VerificationKey = Tagged<
+  Ed25519VerificationKey,
+  "AdaptorEd25519VerificationKey"
+>;
 export const json2AdaptorEd25519VerificationKeyCodec = codec.rmap(
   json2Ed25519VerificationKeyCodec,
   (key) => key as AdaptorEd25519VerificationKey,
-  (aKey) => aKey
-)
+  (aKey) => aKey,
+);
 
 export class AdaptorInfo {
   adaptorEd25519VerificationKey: AdaptorEd25519VerificationKey;
@@ -48,22 +51,21 @@ export class AdaptorInfo {
   serialise(): Json {
     return json2AdaptorInfoCodec.serialise(this);
   }
-
 }
 
 export const json2AdaptorInfoCodec: jsonCodecs.JsonCodec<AdaptorInfo> = (() => {
   let adaptorRecordCodec = jsonCodecs.objectOf({
-    "tos": jsonCodecs.objectOf({
-      "flat_fee": Lovelace.jsonCodec,
+    tos: jsonCodecs.objectOf({
+      flat_fee: Lovelace.jsonCodec,
     }),
-    "channel_parameters": jsonCodecs.objectOf({
+    channel_parameters: jsonCodecs.objectOf({
       adaptor_key: json2AdaptorEd25519VerificationKeyCodec,
       close_period: jsonCodecs.objectOf({
         secs: json2SecondsCodec,
       }),
       tag_length: NonNegativeInt.jsonCodec,
     }),
-    "tx_help": jsonCodecs.objectOf({
+    tx_help: jsonCodecs.objectOf({
       host_address: Address.jsonCodec,
       validator: ScriptHash.jsonCodec,
     }),

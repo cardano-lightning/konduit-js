@@ -1,3 +1,2 @@
 // Export everything from ./codec
-export * from './codec.js';
-
+export * from "./codec.js";

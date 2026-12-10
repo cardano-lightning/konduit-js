@@ -11,9 +11,9 @@ import * as uint8Array from "./uint8Array.js";
 
 // TODO: This should be migrated to `[Byte, Byte]` representation.
 // We don't have Byte yet so it is what it is.
-export type Float16 = Tagged<Uint8Array<ArrayBuffer>, 'Float16'>;
+export type Float16 = Tagged<Uint8Array<ArrayBuffer>, "Float16">;
 
-const LOSS_OF_PRECISION_MSG = 'Invalid conversion. Loss of precision';
+const LOSS_OF_PRECISION_MSG = "Invalid conversion. Loss of precision";
 
 /**
  * The name ldexp is short for "load exponent" and is used to perform a binary scaling operation on a given
@@ -28,7 +28,8 @@ const LOSS_OF_PRECISION_MSG = 'Invalid conversion. Loss of precision';
 const ldexp = (mantissa: number, exponent: number) => {
   const steps = Math.min(3, Math.ceil(Math.abs(exponent) / 1023));
   let result = mantissa;
-  for (let i = 0; i < steps; i++) result *= Math.pow(2, Math.floor((exponent + i) / steps));
+  for (let i = 0; i < steps; i++)
+    result *= Math.pow(2, Math.floor((exponent + i) / steps));
   return result;
 };
 
@@ -62,7 +63,7 @@ export const toNumber = (data: Float16): number => {
     val = mant === 0 ? Number.POSITIVE_INFINITY : Number.NaN;
   }
 
-  return (half & 0x80_00 ? -val : val);
+  return half & 0x80_00 ? -val : val;
 };
 
 /**
@@ -111,5 +112,5 @@ export const fromNumber = (value: number): Result<Float16, string> => {
 
 export const numberToFloat16Codec: Codec<number, Float16, string> = {
   deserialise: fromNumber,
-  serialise: toNumber
+  serialise: toNumber,
 };

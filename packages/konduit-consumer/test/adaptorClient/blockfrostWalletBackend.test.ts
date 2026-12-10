@@ -2,7 +2,12 @@ import { describe, expect, test } from "vitest";
 import { mkBlockfrostClient } from "../../src/blockfrostClient";
 import { expectNotNull, expectOk } from "../assertions";
 import { NetworkMagicNumber } from "../../src/cardano";
-import { Ed25519RootPrivateKey, WalletIndex, KeyRole, KeyIndex } from "@konduit/cardano-keys";
+import {
+  Ed25519RootPrivateKey,
+  WalletIndex,
+  KeyRole,
+  KeyIndex,
+} from "@konduit/cardano-keys";
 import { HexString } from "@konduit/codec/hexString";
 import * as hexString from "@konduit/codec/hexString";
 
@@ -13,25 +18,31 @@ describe("mkBlockfrostClient", () => {
 
   // In this testing, and small context we allow *some* vague typing.
   const mkKeys = (t: any) => {
-    if(!rootKeyOpt) {
+    if (!rootKeyOpt) {
       t.skip();
     }
     const rootKeyStr = expectNotNull(rootKeyOpt);
     const rootKeyHex = expectOk(HexString.fromString(rootKeyStr));
     const rootKeyBytes = hexString.toUint8Array(rootKeyHex);
     const rootKey = expectOk(Ed25519RootPrivateKey.fromBytes(rootKeyBytes));
-    const sKey = rootKey.deriveSigningKey(WalletIndex.fromSmallInt(0), KeyRole.External, KeyIndex.fromSmallInt(0));
+    const sKey = rootKey.deriveSigningKey(
+      WalletIndex.fromSmallInt(0),
+      KeyRole.External,
+      KeyIndex.fromSmallInt(0),
+    );
     const vKey = sKey.toVerificationKey();
     return { rootKey, sKey, vKey };
-  }
+  };
 
   const mkWalletBackend = (t: any) => {
-    if(!backendUrlOpt) {
+    if (!backendUrlOpt) {
       t.skip();
     }
-    const walletBackend = expectOk(mkBlockfrostClient(expectNotNull(blockfrostProjectIdOpt)));
+    const walletBackend = expectOk(
+      mkBlockfrostClient(expectNotNull(blockfrostProjectIdOpt)),
+    );
     return walletBackend;
-  }
+  };
 
   // const _mkConnector = async (t: any) => {
   //   if(!backendUrlOpt) {

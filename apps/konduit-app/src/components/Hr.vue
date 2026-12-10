@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 type Props = {
   subtle?: boolean;
-}
+};
 const props = defineProps<Props>();
 </script>
 

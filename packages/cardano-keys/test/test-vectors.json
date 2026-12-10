@@ -11,8 +11,7 @@
     "addrXprv": "1490069f24db34efb7d5f41d097b605e891ea1a3db2cdff0dbe063f911592f078a1a719ce148e6f12ae4eebc22f6e8aabfb5463081d3f5c651dfc089c40ae5948060de746f313ceeafd7bc19ebc8de08399beb3a1b976bb9c25dde3db3fa9dd0",
     "addrXpub": "7160e8a1a914da7261ae5e2b204022c2a22f40bbecda080f104161d92d0e27648060de746f313ceeafd7bc19ebc8de08399beb3a1b976bb9c25dde3db3fa9dd0",
     "addrPub": "7160e8a1a914da7261ae5e2b204022c2a22f40bbecda080f104161d92d0e2764"
-  }
-,
+  },
   {
     "derivationPath": { "indices": [1, 2], "hardened": true },
     "cardano-signer": {
@@ -25,8 +24,7 @@
     "addrXprv": "2f8b27b4245fd9347ec64934726b73d4f80b314924ce9f779f2296becd1d940c832888257715af61cd3aeada944c360b11cd72f386a070448d118a42511f45b57b7a230a50cf54da2afff98b7890cfd236c10862619aa8165d14313d87b082a0",
     "addrXpub": "7ea624f98ef5e966f899ddabae65eff5851cf21ddb180f7f0274d45d456d27f47b7a230a50cf54da2afff98b7890cfd236c10862619aa8165d14313d87b082a0",
     "addrPub": "7ea624f98ef5e966f899ddabae65eff5851cf21ddb180f7f0274d45d456d27f4"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 0, "keyIdx": 0 },
     "cardano-signer": {
@@ -39,8 +37,7 @@
     "addrXprv": "188ecdead57d7e47560663b1434081755f01419c17c5f4f7663a05a7544d2c4d09800a7b23eba9bbf596d0e81b861c238ce8b5b59ee8a3bd627630e0ff7448d42dac7c3173c6e92df8d3456a944bcc47b325fc515a5cd56ddcfa3c517ae3cb60",
     "addrXpub": "c4b9ba4ff564e57bfbcb238b2ca5bcd9c2c3c31272678998cd1269923385b8392dac7c3173c6e92df8d3456a944bcc47b325fc515a5cd56ddcfa3c517ae3cb60",
     "addrPub": "c4b9ba4ff564e57bfbcb238b2ca5bcd9c2c3c31272678998cd1269923385b839"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 0, "keyIdx": 1 },
     "cardano-signer": {
@@ -53,8 +50,7 @@
     "addrXprv": "18760204f596e2fcde0a2e851d29831bf7f9138d3939a95332241ad762cb544ad2ace3699f5864696caffff245986c7e3c1e65928efad553eb99e9318a4e354f34405924275c6d056812e658d1e66c207419853bf55b282470a194247fc30dcc",
     "addrXpub": "149a5108961d1b25705f020b6626aef3d21156495cbb08afdecd74c6092656f234405924275c6d056812e658d1e66c207419853bf55b282470a194247fc30dcc",
     "addrPub": "149a5108961d1b25705f020b6626aef3d21156495cbb08afdecd74c6092656f2"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 0, "keyIdx": 2 },
     "cardano-signer": {
@@ -67,8 +63,7 @@
     "addrXprv": "109da2990c47e060151cf77be8317983943c9bd06fe25ba40a9a513592459e4bc1f1d401db3af436c37f0254d21586a93671cee593a862480bc42e987e87fc79fbd991054c2e77e17350d8bd50f1084612cd1c49041ac95a5d59eba22c111810",
     "addrXpub": "c6c6cdd4b79a41eedf9a5c05986eb1062c162a4c279ef7c793770073d7061854fbd991054c2e77e17350d8bd50f1084612cd1c49041ac95a5d59eba22c111810",
     "addrPub": "c6c6cdd4b79a41eedf9a5c05986eb1062c162a4c279ef7c793770073d7061854"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 0, "keyIdx": 3 },
     "cardano-signer": {
@@ -81,8 +76,7 @@
     "addrXprv": "c8f622851d50f3bf1637f1c7443c56293b2460f3003db02fb9c94af15c789f432d079d1b7f706930faa119fb46520525df8a429fc942e48c90eb406c45f02f1abe12324eecbf97c5dcf3d6a5d259792f6607975741d2ae884084880e3866f4f1",
     "addrXpub": "bde82dcce3c45418cff02c4e84c77593eb347c75c0d8fec2cddba0ccef308a74be12324eecbf97c5dcf3d6a5d259792f6607975741d2ae884084880e3866f4f1",
     "addrPub": "bde82dcce3c45418cff02c4e84c77593eb347c75c0d8fec2cddba0ccef308a74"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 0, "keyIdx": 4 },
     "cardano-signer": {
@@ -95,8 +89,7 @@
     "addrXprv": "c013934dbb55fa384bad41794b926f73baae86f8a7532fc354493396ec30ba57c5c9696bbfe9bbddd688ab9467d54a07c0a6f999cb9a7c6cde13b0bec50eac8398f2bb584a5973ba6790313b75a726cff82f51403e485f4ca622570894156141",
     "addrXpub": "356c884dbb7e82ba8b5531b658fd2c02a2cca0bc71c220bd5ef1fe32a08086c998f2bb584a5973ba6790313b75a726cff82f51403e485f4ca622570894156141",
     "addrPub": "356c884dbb7e82ba8b5531b658fd2c02a2cca0bc71c220bd5ef1fe32a08086c9"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 1, "keyIdx": 0 },
     "cardano-signer": {
@@ -109,8 +102,7 @@
     "addrXprv": "c8fd790a8d68b912862a58cd5e6c31253cce180d857b5db15a3a8d182c4dd759b83894400517539f5e8e47dca4a14b67499611ecd616efc7e68f1a37ee4a33c0d360ca9e2a082145f7cb5f0c7f4c6f977a27866dae6de27df289fd7eec50603c",
     "addrXpub": "cce3b49eec08dfa86cb2b81d9cf8b510b7b9c0c34cd672632f479e96688c2219d360ca9e2a082145f7cb5f0c7f4c6f977a27866dae6de27df289fd7eec50603c",
     "addrPub": "cce3b49eec08dfa86cb2b81d9cf8b510b7b9c0c34cd672632f479e96688c2219"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 1, "keyIdx": 1 },
     "cardano-signer": {
@@ -123,8 +115,7 @@
     "addrXprv": "38f637c24b8ae427bed423bfb5aa8b6b50283146a10c32ad4154c310cc50dc55d52c709838faa5fc0e7cd0bc2c4e474ff38abe59faba5ad3ca02dc9f12548ab1b6b983820fd17ffa3fddcecd62e45d8aef7456d3c2a9097fd0dce7b705d5a3ce",
     "addrXpub": "2187ab308adeb0267318046460a368375ca333f0b4d46fd7878f8cbe35c71f43b6b983820fd17ffa3fddcecd62e45d8aef7456d3c2a9097fd0dce7b705d5a3ce",
     "addrPub": "2187ab308adeb0267318046460a368375ca333f0b4d46fd7878f8cbe35c71f43"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 1, "keyIdx": 2 },
     "cardano-signer": {
@@ -137,8 +128,7 @@
     "addrXprv": "809dc12cf4423bf2c72f3b7e7e7abad80d0b21757eede8d1b6ff23aa22a65a4a42f3d2a95fb50570cbe3f8ad33932247bc852aa47730f652605ecd5890af4d9ce5079567ec430109190d0a44412b9fe2453c5678fc1a7cc00d4c3c296efc37dd",
     "addrXpub": "97d3fd074f3f98f5f500f6313b9e9987ce6cf01397698460cf65a2e0ede9c0a3e5079567ec430109190d0a44412b9fe2453c5678fc1a7cc00d4c3c296efc37dd",
     "addrPub": "97d3fd074f3f98f5f500f6313b9e9987ce6cf01397698460cf65a2e0ede9c0a3"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 1, "keyIdx": 3 },
     "cardano-signer": {
@@ -151,8 +141,7 @@
     "addrXprv": "308d01783430089ad54ca193a4c451c2d0bf138c6a576e91608eb049b199ca4acbc4ee4c016d88c5d19d1ebc7284cf4ebb60c7ad64a0c6018f4d09e40089daf1bcdbd6688a0ecb1424a7b418452ac9fb2087e8b27f6087b015b013f178a10c30",
     "addrXpub": "99bb189e3e974d96d1b6c2403259e6cbf5df48932f9603206cfa888d9b2c03f5bcdbd6688a0ecb1424a7b418452ac9fb2087e8b27f6087b015b013f178a10c30",
     "addrPub": "99bb189e3e974d96d1b6c2403259e6cbf5df48932f9603206cfa888d9b2c03f5"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 1, "keyIdx": 4 },
     "cardano-signer": {
@@ -165,8 +154,7 @@
     "addrXprv": "50c8c20cdd5da535aefefccb8a1f9a05b94d6bff4c07650ae5e1b0f99a0976452a23f959b2e43201e4c7a4be11742db863fafd333173b744f5424febb04ea9dc0b86417f1c696f8e4859fd5f3d8b21b9aef6cae76cd7996482174f77f978a16f",
     "addrXpub": "631dde061901bdd79ee80123ebe6e27144dacdb408de4f81857b987e330b9c7e0b86417f1c696f8e4859fd5f3d8b21b9aef6cae76cd7996482174f77f978a16f",
     "addrPub": "631dde061901bdd79ee80123ebe6e27144dacdb408de4f81857b987e330b9c7e"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 2, "keyIdx": 0 },
     "cardano-signer": {
@@ -179,8 +167,7 @@
     "addrXprv": "90fe1bba980e29e58ee9db1f6f47bf470060aceee9ca0cca286f43ea71ddce48f55283a72aae5dac720b34af13118a62bc28ed2ff82634ce9885c904b857f7d62c81f56053ff1a593b8b1b1fa706f329829c75201da8db9914a96be5a18ed480",
     "addrXpub": "20cf671881cc9de56fe5176859c0c7eb9e8237ea57a2e080b7c91a00ba938ea42c81f56053ff1a593b8b1b1fa706f329829c75201da8db9914a96be5a18ed480",
     "addrPub": "20cf671881cc9de56fe5176859c0c7eb9e8237ea57a2e080b7c91a00ba938ea4"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 2, "keyIdx": 1 },
     "cardano-signer": {
@@ -193,8 +180,7 @@
     "addrXprv": "7075852d021826b13940d74255c569194beee6b7c2914f8aca5382122af11349117cd4eb61a8e452bccced79d9c4954d58224a6f78c8fd4b173fe2fec30bb128348364238d2afe07750d34cd1b5752e1a772ed4c420ca414d960a2506c41e857",
     "addrXpub": "d643138d0cdbc43e29f0f6dc54edd16b1c993ddb2b8eb7625f66ac0b515d1623348364238d2afe07750d34cd1b5752e1a772ed4c420ca414d960a2506c41e857",
     "addrPub": "d643138d0cdbc43e29f0f6dc54edd16b1c993ddb2b8eb7625f66ac0b515d1623"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 2, "keyIdx": 2 },
     "cardano-signer": {
@@ -207,8 +193,7 @@
     "addrXprv": "087788dce80de66f5335885a8d1b7fdffa78825663dbe719cd48d16532930c4572fcef90b564590678799b5f471d0432d8dce384ae22d9d36bf9c7aca7fe45c5b2f8a05f070d17f020d5b4e189f1c23ecfacd9d94f8fb3274c233c26074f0098",
     "addrXpub": "b61b49e88e924fa0f8bf9668393aee2fe800a24e3094874f5e5356867a270bd4b2f8a05f070d17f020d5b4e189f1c23ecfacd9d94f8fb3274c233c26074f0098",
     "addrPub": "b61b49e88e924fa0f8bf9668393aee2fe800a24e3094874f5e5356867a270bd4"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 2, "keyIdx": 3 },
     "cardano-signer": {
@@ -221,8 +206,7 @@
     "addrXprv": "d0fcc5f82fb8855c2585710587aacd59d0ea47f9c63dedc1d27b50232b0d894c557da6990cbaefa4e904867c0f07045ba88fb42d5dc09444c16986b34b0bc6eb6cec45a577e9de72c9e6916febcda374cc30368876009cf3c3aeda7c89d74846",
     "addrXpub": "ffefea7ec762de22feb966f3559bf9c95673ee21a9ce925fea1334eb3b9392d76cec45a577e9de72c9e6916febcda374cc30368876009cf3c3aeda7c89d74846",
     "addrPub": "ffefea7ec762de22feb966f3559bf9c95673ee21a9ce925fea1334eb3b9392d7"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 0, "role": 2, "keyIdx": 4 },
     "cardano-signer": {
@@ -235,8 +219,7 @@
     "addrXprv": "802f6e3a790ac56602fbc43361e2370b71df1a2ac902a7d8bf5d30e8bb15fe492b920222a5bf41cbe1ef3d1eab86ad1e2e949c00fc7c42a619575649969ab56ea0e628691ae794bc9092b1fa205ee644140748795af8cfea6fc9f4be5094c73b",
     "addrXpub": "27b6371dc04ecd33f7acfd1b79755c6ceaf074f50c2dfc3acd02c87d1ec79daba0e628691ae794bc9092b1fa205ee644140748795af8cfea6fc9f4be5094c73b",
     "addrPub": "27b6371dc04ecd33f7acfd1b79755c6ceaf074f50c2dfc3acd02c87d1ec79dab"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 0, "keyIdx": 0 },
     "cardano-signer": {
@@ -249,8 +232,7 @@
     "addrXprv": "20580944e70e0f548ccae849fb0d80ef9d289d34845937ad5059a9626e8baf52f0394df170df25c3ec804ea6f4a141a4b319f2cc171e4bff06248b197837ea52b9cfbb4ca57538a55959dbf36b1d7c8a921a782abb7bdd63b321d3a55a88c79e",
     "addrXpub": "3276bf5c977db3a97b768c634a6dd1d33017ed0282e3aa3d75c4b638347b2579b9cfbb4ca57538a55959dbf36b1d7c8a921a782abb7bdd63b321d3a55a88c79e",
     "addrPub": "3276bf5c977db3a97b768c634a6dd1d33017ed0282e3aa3d75c4b638347b2579"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 0, "keyIdx": 1 },
     "cardano-signer": {
@@ -263,8 +245,7 @@
     "addrXprv": "c065d8e6114168b9fbcf99f4003b06b6eb9c0ac259584c348aa75a4942440f5bda46052bd89234382f0f2d5e2c4b304d752c915cf90dba0d3b9f6191502e998a76d7c79a25b8b2f84acf788fd324f9f99e49d187ab7d62363e2a1ea8a6cacf1e",
     "addrXpub": "08797c5208e63ebba7d1178f2daf2bba8197663653340368962629f372a7893c76d7c79a25b8b2f84acf788fd324f9f99e49d187ab7d62363e2a1ea8a6cacf1e",
     "addrPub": "08797c5208e63ebba7d1178f2daf2bba8197663653340368962629f372a7893c"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 0, "keyIdx": 2 },
     "cardano-signer": {
@@ -277,8 +258,7 @@
     "addrXprv": "38687b58531dde45603d8139ac6979a446e2de4a62d9d86c8f569bb5cfcde451b0b76bb5d1bfc871573dcbc733575ecca95e262c09ab6161ea9665cd2f84eac1c51abfc32205a164d759a450f9aa042c7e94f3c819f6bb29ce47ec42879260ad",
     "addrXpub": "dbd62f1e08c0ba5cecb167379e921d1c77577bf06ca5307f35519080ed8a8620c51abfc32205a164d759a450f9aa042c7e94f3c819f6bb29ce47ec42879260ad",
     "addrPub": "dbd62f1e08c0ba5cecb167379e921d1c77577bf06ca5307f35519080ed8a8620"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 0, "keyIdx": 3 },
     "cardano-signer": {
@@ -291,8 +271,7 @@
     "addrXprv": "b812d96551d98e299a32ee341e7bfcec95cfcfd66623326595a8e2f70283e6507980f8d506c4b68ed277142acefa55a43fecbe3a0f8413da0a52c5edd294f66e6359e300fbb888bfe2cbfa39981ccddfffa19f5468ca33986f5620ffc53e25d8",
     "addrXpub": "d07730f6ca6b595d72ad10191f1fa1e58e919eda6800514faae0fd35c43b033f6359e300fbb888bfe2cbfa39981ccddfffa19f5468ca33986f5620ffc53e25d8",
     "addrPub": "d07730f6ca6b595d72ad10191f1fa1e58e919eda6800514faae0fd35c43b033f"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 0, "keyIdx": 4 },
     "cardano-signer": {
@@ -305,8 +284,7 @@
     "addrXprv": "00a55901dbe46e500dd5ccaa0a914b155bc2aa27c1d7bac5390758b284c60d580fae008aee9a8dd714f9c9025a72f37f6f31b4bf12293055f7eb80888503a184187654ec8cfc9f61d6abd9f88293026faa853abdbcc21c06fba2591ae7d3e3dd",
     "addrXpub": "7d3bc0ef039b70deba10b788b5e640786f2e38be29c9529f346116272e85cb62187654ec8cfc9f61d6abd9f88293026faa853abdbcc21c06fba2591ae7d3e3dd",
     "addrPub": "7d3bc0ef039b70deba10b788b5e640786f2e38be29c9529f346116272e85cb62"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 1, "keyIdx": 0 },
     "cardano-signer": {
@@ -319,8 +297,7 @@
     "addrXprv": "08de0ca790bd8f3beb0f79bb34cfc8c27275a9b083f2bf449c543c85bc9a9a5be302053508084efdf5d4df4b1ea385baa54d6690818bb6732cd90902c6d74e93a567438809651a1deb5f7c88cf60b21e4924fbc451440c37a390212ff7384fee",
     "addrXpub": "43b87354eece35053c8c27c75793cc44cee30b2b5b4caefc4938c85876f9cdb8a567438809651a1deb5f7c88cf60b21e4924fbc451440c37a390212ff7384fee",
     "addrPub": "43b87354eece35053c8c27c75793cc44cee30b2b5b4caefc4938c85876f9cdb8"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 1, "keyIdx": 1 },
     "cardano-signer": {
@@ -333,8 +310,7 @@
     "addrXprv": "40b7efddd89b0c0d2b9f3a00cd2dc3e00756b9d726950aa891d6d1eb3999144c414b00260bfdc4da0f75b4a57d92da5dc775dfb9f5c7078a169c11477278242dbaad5bff0d05f18ff6e093413953b43393c045f6a7d363dfdce0a9d3f85f4983",
     "addrXpub": "b1b6be54689acd7dcebb022acdb0303f55ca7d03ed750e6d2586c18cbfc5d5cbbaad5bff0d05f18ff6e093413953b43393c045f6a7d363dfdce0a9d3f85f4983",
     "addrPub": "b1b6be54689acd7dcebb022acdb0303f55ca7d03ed750e6d2586c18cbfc5d5cb"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 1, "keyIdx": 2 },
     "cardano-signer": {
@@ -347,8 +323,7 @@
     "addrXprv": "c0ac8b99c169c573f74ac2ca1467032e53bcdf7b3799963d1b240614a8efd04b2a94e38d292ae85dd08f9c302d544b40f29815d3ab25eed3b2a5cd433e9cb7cb7d1cb14879185d279e757e5630d927a1b9dd1fa85019ff44aff64e15fa5f9a48",
     "addrXpub": "0040bbbe9c5fa06f841a6d22393245048e065c78e3edbc5efe72fe173367482c7d1cb14879185d279e757e5630d927a1b9dd1fa85019ff44aff64e15fa5f9a48",
     "addrPub": "0040bbbe9c5fa06f841a6d22393245048e065c78e3edbc5efe72fe173367482c"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 1, "keyIdx": 3 },
     "cardano-signer": {
@@ -361,8 +336,7 @@
     "addrXprv": "b0a91139354553df974a56a178dd2b60815e44fa52b3686a911c0cf0241d10562d648a6be084b2ef173e9ff9cf939c3228f8dfaedcfaa7c0374e516be699f07857238c28a18bba5cf63197b958d1ffecaf3f02acbed838dc41d4fe825a8598ab",
     "addrXpub": "107eabb5db1e9d870d0a52338221cb117dd7935ecd6da5b67de0115e8e5d7d7957238c28a18bba5cf63197b958d1ffecaf3f02acbed838dc41d4fe825a8598ab",
     "addrPub": "107eabb5db1e9d870d0a52338221cb117dd7935ecd6da5b67de0115e8e5d7d79"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 1, "keyIdx": 4 },
     "cardano-signer": {
@@ -375,8 +349,7 @@
     "addrXprv": "e0de463a05518b5942b48333bffeefb8368d4ccabdb0144fe83522e6c06c2f4ce057dde4a5d31124ba06ce611947ca641115a16359b86210c7dddc2bdb977876fe169b3ff655354df6bdd64f383507d8c43c521d359a444d0488ca200c35375b",
     "addrXpub": "b4b64e1d35153c6ccb1ec64fece024e302c8f338410c5db9931c62e54b43b4d6fe169b3ff655354df6bdd64f383507d8c43c521d359a444d0488ca200c35375b",
     "addrPub": "b4b64e1d35153c6ccb1ec64fece024e302c8f338410c5db9931c62e54b43b4d6"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 2, "keyIdx": 0 },
     "cardano-signer": {
@@ -389,8 +362,7 @@
     "addrXprv": "28c0915b357368674265f2a8196844a652084f097bd99155d932918e4e22525b87a7ec5342b4d6393f649477e5325bb085e0b153c43c80c322147b7c226cc62ffc7fc07e9285d56ed36790d2278c53c3f805408be837802a7d1a043eeccf55be",
     "addrXpub": "fbcedc0f3acb46e3b3bf36275ceb827187d03a24d66733b0f90a9a1f577f6f4cfc7fc07e9285d56ed36790d2278c53c3f805408be837802a7d1a043eeccf55be",
     "addrPub": "fbcedc0f3acb46e3b3bf36275ceb827187d03a24d66733b0f90a9a1f577f6f4c"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 2, "keyIdx": 1 },
     "cardano-signer": {
@@ -403,8 +375,7 @@
     "addrXprv": "f09fc6a7a11aad18abf61f3d9bbd5807fc96339b4fd6b0d762d5e6c7f501c456b0040512a82534b7745ca5d861fb28df7661d4fae1132d6b80ddc6717254f8df774a41993dcccf0c69aa2ae101f4003cc4f1cb7630eaf2c845cb02e0d365d798",
     "addrXpub": "f5b669a06238b4db03484ee5290963d20dd97c2516cb0043a53b5cf4b618f513774a41993dcccf0c69aa2ae101f4003cc4f1cb7630eaf2c845cb02e0d365d798",
     "addrPub": "f5b669a06238b4db03484ee5290963d20dd97c2516cb0043a53b5cf4b618f513"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 2, "keyIdx": 2 },
     "cardano-signer": {
@@ -417,8 +388,7 @@
     "addrXprv": "904abdd114de8399893a0a0da654adc3c31879fe6c5258020f9dacc260830c4a49eeb776436465f72ce4d615195dae305c697a1dd20e6315f7b656b7fffbd161174c27d1eeb3158a2551c55be327eeefaf958df961d2b53cfb033be2de4507a0",
     "addrXpub": "bd6b4d8ce86ae441bba43ec52eb16b5ae78224abe21c6a31c23a44f6292433dc174c27d1eeb3158a2551c55be327eeefaf958df961d2b53cfb033be2de4507a0",
     "addrPub": "bd6b4d8ce86ae441bba43ec52eb16b5ae78224abe21c6a31c23a44f6292433dc"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 2, "keyIdx": 3 },
     "cardano-signer": {
@@ -431,8 +401,7 @@
     "addrXprv": "90e15d9a988337458f47c801f928e287a6f9b28303b1e10c86baa78db1f7ac5b11385be1ece52f9e624bcd5711601a4145de1a03b6f3d1282567adbe6eaf4e4b5faf731226844c4038a124d6cd4650e23207389594dd928f5e6dc18e4ce745ca",
     "addrXpub": "d5aea79362593501970a9bac567ed3ca0ea36b7e72eca045141a2aaafb00a7d25faf731226844c4038a124d6cd4650e23207389594dd928f5e6dc18e4ce745ca",
     "addrPub": "d5aea79362593501970a9bac567ed3ca0ea36b7e72eca045141a2aaafb00a7d2"
-  }
-,
+  },
   {
     "derivationPath": { "walletIdx": 1, "role": 2, "keyIdx": 4 },
     "cardano-signer": {
@@ -446,5 +415,4 @@
     "addrXpub": "bb7dd9f9a827eeccc73aeeac0567b0320ab89f355b36fea4396e5f12180e2afeea49a43a5b0f36d0df92851434ff54c8ed31ae0ee683d09981d9d5e2b18c9ce9",
     "addrPub": "bb7dd9f9a827eeccc73aeeac0567b0320ab89f355b36fea4396e5f12180e2afe"
   }
-
 ]

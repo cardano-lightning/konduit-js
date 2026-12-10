@@ -22,14 +22,11 @@ This implementation is intentionally **not** extremely minimalistic:
 
 ## Usage
 
-All the examples below contain and repeat some imports so they are stand alone.
-We can extract them and test as a part of our test suite.
-
 Set an Ed25519 backend once at startup, before using anything else from this
 package. Both backends give byte-identical results; libsodium is faster, noble
 is much smaller and needs no wasm:
 
-```ts no-extract
+```ts
 import { useBackend } from "@konduit/cardano-keys";
 import { loadNoble } from "@konduit/crypto/noble";
 // or: import { loadLibsodium } from "@konduit/crypto/libsodium";
@@ -44,21 +41,16 @@ based on a single 32 bytes secret. This secret could be generated from random
 bytes or from a BIP32 mnemonic and password.
 
 ```ts
-import { Ed25519PrivateKey } from "../src/index";
-import assert from "assert";
+import { Ed25519PrivateKey } from "@konduit/cardano-keys";
 
-export const readmeExample = () => {
-  // You can also call `Ed25519PrivateKey.fromMnemonic`
-  const privateKey = Ed25519PrivateKey.fromRandomBytes();
-  const sKey = privateKey.toSigningKey();
-  const vKey = sKey.toVerificationKey();
+// You can also call `Ed25519PrivateKey.fromMnemonic`
+const privateKey = Ed25519PrivateKey.fromRandomBytes();
+const sKey = privateKey.toSigningKey();
+const vKey = sKey.toVerificationKey();
 
-  const message = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-  const signature = sKey.sign(message);
-  const isValid = vKey.verify(message, signature);
-
-  assert(isValid);
-};
+const message = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+const signature = sKey.sign(message);
+vKey.verify(message, signature); // true
 ```
 
 ### Hierarchical deterministic keys
@@ -74,31 +66,25 @@ import {
   KeyRole,
   WalletIndex,
   KeyIndex,
-} from "../src/index";
-import assert from "assert";
+} from "@konduit/cardano-keys";
 
-// This example is executed as part of our test suite so we wrap it in a function ;-)
-export const readmeExample = async () => {
-  const mnemonic = generateMnemonic("24-words");
-  const password = new TextEncoder().encode("optional password");
-  const rootKey = await Ed25519RootPrivateKey.fromMnemonic(mnemonic, password);
+const mnemonic = generateMnemonic("24-words");
+const password = new TextEncoder().encode("optional password");
+const rootKey = await Ed25519RootPrivateKey.fromMnemonic(mnemonic, password);
 
-  // Keys are derive using wallet index, role and key index.
-  const walletIdx = WalletIndex.fromSmallInt(0);
-  const keyIdx = KeyIndex.fromSmallInt(0);
-  // "External" role is used for receiving addresses by convention.
-  // "Internal" role is used for change addresses.
-  const paymentIdx = KeyRole.External;
+// Keys are derived using wallet index, role and key index.
+const walletIdx = WalletIndex.fromSmallInt(0);
+const keyIdx = KeyIndex.fromSmallInt(0);
+// "External" role is used for receiving addresses by convention.
+// "Internal" role is used for change addresses.
+const paymentIdx = KeyRole.External;
 
-  const sKey = rootKey.deriveSigningKey(walletIdx, paymentIdx, keyIdx);
-  const vKey = sKey.toVerificationKey();
+const sKey = rootKey.deriveSigningKey(walletIdx, paymentIdx, keyIdx);
+const vKey = sKey.toVerificationKey();
 
-  const message = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-  const signature = sKey.sign(message);
-  const isValid = vKey.verify(message, signature);
-
-  assert(isValid);
-};
+const message = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+const signature = sKey.sign(message);
+vKey.verify(message, signature); // true
 ```
 
 ## Credits

@@ -9,14 +9,12 @@ import { abbreviateHex, hex } from "../utils/formatters";
 import { useDefaultFormatters } from "../composables/l10n";
 import type { OnClick } from "../components/Link.vue";
 import type { ActionIcon } from "../components/DataListing/DataRow.vue";
-import {
-  AnyPayment,
-} from "@konduit/konduit-consumer/channel";
+import { AnyPayment } from "@konduit/konduit-consumer/channel";
 
 // You now get a fully validated & loaded channel object — guaranteed!
 const props = defineProps<{
-  channel: Channel
-}>()
+  channel: Channel;
+}>();
 
 const { formatAdaInCurrent } = useFx();
 
@@ -52,7 +50,7 @@ const payments = computed((): RowConfig[] => {
     const icon = iconForPayment(payment as AnyPayment);
     const paymentIndex = payment.cheque.body.index;
     const paymentId: string = (() => {
-      if( payment?.invoice && payment.invoice.description ) {
+      if (payment?.invoice && payment.invoice.description) {
         return payment.invoice.description;
       }
       const lockHex = abbreviateHex(AnyPayment.getLock(payment), 20, 0);
@@ -68,7 +66,10 @@ const payments = computed((): RowConfig[] => {
       formattedValue: value,
       actions: {
         rowAction: [
-          { name: "payment-details", params: { channelTag: channelTagHex, id: paymentIndex.toString() } },
+          {
+            name: "payment-details",
+            params: { channelTag: channelTagHex, id: paymentIndex.toString() },
+          },
           icon,
         ] as [OnClick, ActionIcon],
       },
@@ -76,30 +77,29 @@ const payments = computed((): RowConfig[] => {
   });
 });
 
-
 const rows = computed((): RowConfig[] => {
   const channel = props.channel;
   return [
-    { label: 'Adaptor', formattedValue: channel.adaptorUrl, actions: [] },
-    { label: 'Channel tag', formattedValue: hex(channel.channelTag), actions: [] },
+    { label: "Adaptor", formattedValue: channel.adaptorUrl, actions: [] },
+    {
+      label: "Channel tag",
+      formattedValue: hex(channel.channelTag),
+      actions: [],
+    },
     "separator",
     ...payments.value,
   ];
 });
-
 </script>
 
 <template>
   <MainContainer>
-    <TheHeader
-      :show-fx-currency-switcher="true"
-    />
+    <TheHeader :show-fx-currency-switcher="true" />
     <div id="body">
       <DataListing :rows="rows" />
     </div>
   </MainContainer>
 </template>
-
 
 <style scoped>
 #body {

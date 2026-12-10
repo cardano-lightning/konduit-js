@@ -5,7 +5,9 @@ import { type JsonError } from "./codecs.js";
 import type { AsyncCodec } from "../codec/async.js";
 
 // I found `ResultAsync` from neverthrow to be limiting in terms of composing multiple async results together.
-export type JsonAsyncDeserialiser<O> = (i: Json) => Promise<Result<O, JsonError>>;
+export type JsonAsyncDeserialiser<O> = (
+  i: Json,
+) => Promise<Result<O, JsonError>>;
 
 export type JsonAsyncCodec<O> = AsyncCodec<Json, O, JsonError>;
 
@@ -17,12 +19,18 @@ type CodecsToObject<T extends Record<string, JsonAsyncCodec<any>>> = {
 };
 
 export const objectOf = <T extends Record<string, JsonAsyncCodec<any>>>(
-  fieldCodecs: T
+  fieldCodecs: T,
 ): JsonAsyncCodec<CodecsToObject<T>> => {
   return {
-    deserialise: async (data: Json): Promise<Result<CodecsToObject<T>, JsonError>> => {
-      let possibleObj: Result<{ [key: string]: Json }, JsonError> = onObject((value) =>
-        err(`Expected object but got ${stringify(value)}`) as Result<{ [key: string]: Json }, JsonError>
+    deserialise: async (
+      data: Json,
+    ): Promise<Result<CodecsToObject<T>, JsonError>> => {
+      let possibleObj: Result<{ [key: string]: Json }, JsonError> = onObject(
+        (value) =>
+          err(`Expected object but got ${stringify(value)}`) as Result<
+            { [key: string]: Json },
+            JsonError
+          >,
       )(ok)(data);
       return await possibleObj.match(
         async (obj: { [key: string]: Json }) => {
@@ -35,14 +43,16 @@ export const objectOf = <T extends Record<string, JsonAsyncCodec<any>>>(
             const fieldValue = obj[fieldName];
 
             // If field is missing, pass undefined to the codec
-            const valueToDeserialise = fieldValue === undefined ? nullJson : fieldValue;
-            const fieldResult = await fieldCodec.deserialise(valueToDeserialise);
+            const valueToDeserialise =
+              fieldValue === undefined ? nullJson : fieldValue;
+            const fieldResult =
+              await fieldCodec.deserialise(valueToDeserialise);
             fieldResult.match(
-              (res) => result[fieldName] = res,
+              (res) => (result[fieldName] = res),
               (error) => {
                 errors[fieldName] = error;
                 hasErrors = true;
-              }
+              },
             );
           }
           if (hasErrors) {
@@ -50,7 +60,7 @@ export const objectOf = <T extends Record<string, JsonAsyncCodec<any>>>(
           }
           return ok(result as CodecsToObject<T>);
         },
-        async (e) => err(e)
+        async (e) => err(e),
       );
     },
     serialise: (value: CodecsToObject<T>): Json => {
@@ -63,6 +73,6 @@ export const objectOf = <T extends Record<string, JsonAsyncCodec<any>>>(
         }
       }
       return result;
-    }
+    },
   };
 };

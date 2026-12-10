@@ -47,17 +47,18 @@ import type { Codec } from "@konduit/codec";
 export type ConnectorUrl = string;
 
 export const json2AssetTagCodec: JsonCodec<"lovelace" | AssetId> = (() => {
-  const json2hashAndTokenCodec: JsonCodec<[Uint8Array, Uint8Array]> = codec.rmap(
-    uint8Array.jsonCodec,
-    // split into 28 bytes and the rest
-    (jsonBytes: Uint8Array) =>
-      [jsonBytes.slice(0, 28), jsonBytes.slice(28)] as [
-        Uint8Array,
-        Uint8Array,
-      ],
-    ([policyBytes, nameBytes]: [Uint8Array, Uint8Array]) =>
-      new Uint8Array([...policyBytes, ...nameBytes]),
-  );
+  const json2hashAndTokenCodec: JsonCodec<[Uint8Array, Uint8Array]> =
+    codec.rmap(
+      uint8Array.jsonCodec,
+      // split into 28 bytes and the rest
+      (jsonBytes: Uint8Array) =>
+        [jsonBytes.slice(0, 28), jsonBytes.slice(28)] as [
+          Uint8Array,
+          Uint8Array,
+        ],
+      ([policyBytes, nameBytes]: [Uint8Array, Uint8Array]) =>
+        new Uint8Array([...policyBytes, ...nameBytes]),
+    );
   const uint8Array2ScriptHashCodec: Codec<Uint8Array, ScriptHash, JsonError> = {
     deserialise: ScriptHash.fromBytes,
     serialise: (scriptHash) => scriptHash as Uint8Array,
@@ -94,16 +95,13 @@ export type ValueRecord = {
 export namespace ValueRecord {
   export const jsonCodec: JsonCodec<ValueRecord> = jsonCodecs.objectOf({
     unit: json2AssetTagCodec,
-    quantity: codec.pipe(
-      json2BigIntThroughStringCodec,
-      {
-        deserialise: (bigInt) =>
-          PositiveBigInt.fromBigInt(bigInt).andThen(
-            PositiveCoin.fromPositiveBigInt,
-          ),
-        serialise: (positiveCoin: PositiveCoin) => positiveCoin,
-      },
-    ),
+    quantity: codec.pipe(json2BigIntThroughStringCodec, {
+      deserialise: (bigInt) =>
+        PositiveBigInt.fromBigInt(bigInt).andThen(
+          PositiveCoin.fromPositiveBigInt,
+        ),
+      serialise: (positiveCoin: PositiveCoin) => positiveCoin,
+    }),
   });
 }
 
@@ -138,7 +136,7 @@ export const valueRecords2ValueCodec: Codec<ValueRecord[], Value, JsonError> = {
         // This is dishonest casting! :-(
         // We could fix it in theory by introducing `PositiveLovelace`
         // and use that on the `Value` level.
-        quantity: (value.lovelace as bigint) as PositiveCoin,
+        quantity: value.lovelace as bigint as PositiveCoin,
       });
     }
     for (const [assetId, quantity] of value.assets) {
@@ -148,12 +146,12 @@ export const valueRecords2ValueCodec: Codec<ValueRecord[], Value, JsonError> = {
       });
     }
     return valueRecords;
-  }
+  },
 };
 
 export const json2ValueCodec: JsonCodec<Value> = codec.pipe(
   jsonCodecs.arrayOf(ValueRecord.jsonCodec),
-  valueRecords2ValueCodec
+  valueRecords2ValueCodec,
 );
 
 export type TxInRecord = {
@@ -260,10 +258,10 @@ export namespace OutputWithInfo {
 
       const datumOption: DatumOption | null =
         u.datum_inline !== null
-          ? ({ plutusData: u.datum_inline })
+          ? { plutusData: u.datum_inline }
           : u.datum_hash !== null
-          ? u.datum_hash
-          : null;
+            ? u.datum_hash
+            : null;
 
       const output: TxOut = {
         address: u.address,
@@ -275,8 +273,7 @@ export namespace OutputWithInfo {
       const txInTxOut: TransactionUnspentOutput = { input, output };
 
       const referenceScript =
-        u.reference_script_hash !== null &&
-        u.reference_script_version !== null
+        u.reference_script_hash !== null && u.reference_script_version !== null
           ? {
               hash: u.reference_script_hash,
               version: u.reference_script_version,
@@ -357,8 +354,9 @@ export type ConnectorClient = {
 export const mkConnectorClient = (
   connectorUrl: ConnectorUrl,
 ): ConnectorClient => {
-  const base =
-    connectorUrl.endsWith("/") ? connectorUrl.slice(0, -1) : connectorUrl;
+  const base = connectorUrl.endsWith("/")
+    ? connectorUrl.slice(0, -1)
+    : connectorUrl;
   const balanceEndpoint = mkGetEndpoint(
     base,
     (address: Address) => {
@@ -366,33 +364,29 @@ export const mkConnectorClient = (
       return `/balance/${encodeURIComponent(addressBech32)}`;
     },
     ResponseDeserialiser.fromJsonDeserialiser(
-      codec
-        .rmap(
-          jsonCodecs.objectOf({
-            lovelace: codec.pipe(
-              json2BigIntThroughStringCodec,
-              Lovelace.bigIntCodec,
-            ),
-          }),
-          (balanceResponse) => balanceResponse.lovelace,
-          (lovelace: Lovelace) => ({ lovelace }),
-        )
-        .deserialise,
+      codec.rmap(
+        jsonCodecs.objectOf({
+          lovelace: codec.pipe(
+            json2BigIntThroughStringCodec,
+            Lovelace.bigIntCodec,
+          ),
+        }),
+        (balanceResponse) => balanceResponse.lovelace,
+        (lovelace: Lovelace) => ({ lovelace }),
+      ).deserialise,
     ),
   );
   const healthEndpoint = mkGetStaticEndpoint(
     base,
     "/health",
     ResponseDeserialiser.fromJsonDeserialiser(
-      codec
-        .rmap(
-          jsonCodecs.objectOf({
-            status: jsonCodecs.constant("ok"),
-          }),
-          (_healthResponse) => "ok" as const,
-          (healthStatus: "ok") => ({ status: healthStatus }),
-        )
-        .deserialise,
+      codec.rmap(
+        jsonCodecs.objectOf({
+          status: jsonCodecs.constant("ok"),
+        }),
+        (_healthResponse) => "ok" as const,
+        (healthStatus: "ok") => ({ status: healthStatus }),
+      ).deserialise,
     ),
   );
   const networkEndpoint = mkGetStaticEndpoint(
@@ -400,11 +394,9 @@ export const mkConnectorClient = (
     "/network",
     ResponseDeserialiser.fromJsonDeserialiser(
       codec.pipeDeserialisers(
-        jsonCodecs
-          .objectOf({
-            network: json2StringCodec,
-          })
-          .deserialise,
+        jsonCodecs.objectOf({
+          network: json2StringCodec,
+        }).deserialise,
         (networkResponse) => {
           switch (networkResponse.network) {
             case "mainnet":
@@ -422,23 +414,21 @@ export const mkConnectorClient = (
   );
   const submitEndpoint = mkPostEndpoint(
     `${base}/submit`,
-    RequestSerialiser.fromJsonSerialiser(
-      (data: TxCborBytes) => {
-        return jsonCodecs.objectOf({
-          transaction: uint8Array.jsonCodec
-        }).serialise({ transaction: data })
-      }
-    ),
+    RequestSerialiser.fromJsonSerialiser((data: TxCborBytes) => {
+      return jsonCodecs
+        .objectOf({
+          transaction: uint8Array.jsonCodec,
+        })
+        .serialise({ transaction: data });
+    }),
     ResponseDeserialiser.fromJsonDeserialiser(
-      codec
-        .rmap(
-          jsonCodecs.objectOf({
-            transaction_id: TxHash.jsonCodec,
-          }),
-          (submitResponse) => submitResponse.transaction_id,
-          (transaction_id: TxHash) => ({ transaction_id })
-        )
-        .deserialise,
+      codec.rmap(
+        jsonCodecs.objectOf({
+          transaction_id: TxHash.jsonCodec,
+        }),
+        (submitResponse) => submitResponse.transaction_id,
+        (transaction_id: TxHash) => ({ transaction_id }),
+      ).deserialise,
     ),
   );
   const transactionEndpoint = mkGetEndpoint(
@@ -454,14 +444,12 @@ export const mkConnectorClient = (
       return `/utxos_at/${encodeURIComponent(addressBech32)}`;
     },
     ResponseDeserialiser.fromJsonDeserialiser(
-      jsonCodecs
-        .arrayOf(
-          codec.pipe(
-            UtxoRecord.jsonCodec,
-            OutputWithInfo.utxoRecord2OutputWithInfoCodec,
-          ),
-        )
-        .deserialise,
+      jsonCodecs.arrayOf(
+        codec.pipe(
+          UtxoRecord.jsonCodec,
+          OutputWithInfo.utxoRecord2OutputWithInfoCodec,
+        ),
+      ).deserialise,
     ),
   );
   let _network: PublicNetwork | null = null;
@@ -520,7 +508,10 @@ export const foldOnChainThread = async <E>(
     txRecord: TxRecord,
   ) => Result<[TxOutRecord, TxIx] | null, E>,
 ): Promise<
-  Result<Thread, HttpEndpointError | "TxOutRefNotFound" | "InitiaTxIxInvalid" | E>
+  Result<
+    Thread,
+    HttpEndpointError | "TxOutRefNotFound" | "InitiaTxIxInvalid" | E
+  >
 > => {
   const go = async (
     consumedBy: TxHash,
@@ -564,8 +555,7 @@ export const foldOnChainThread = async <E>(
   const possibleTxRecord = await getTransaction(utxo.txId);
   return possibleTxRecord.match(
     async (txRecord) => {
-      if (txRecord.outputs.length <= utxo.txIx)
-        return err("InitiaTxIxInvalid");
+      if (txRecord.outputs.length <= utxo.txIx) return err("InitiaTxIxInvalid");
       const utxoInfo = txRecord.outputs[utxo.txIx]!;
       const headEntry: [TxRecord, TxIx] = [txRecord, utxo.txIx];
       const consumedBy = utxoInfo.consumed_by_tx;

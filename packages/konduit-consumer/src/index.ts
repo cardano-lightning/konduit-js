@@ -1,1 +1,1 @@
-export * from './consumer/core.js';
+export * from "./consumer/core.js";

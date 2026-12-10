@@ -17,24 +17,28 @@ const fx = useFx();
 
 const rows = computed((): RowConfig[] => {
   const channelRows: RowConfig[] = ((): RowConfig[] => {
-    if(channels.value === null) return [] as RowConfig[];
+    if (channels.value === null) return [] as RowConfig[];
 
     return channels.value.map((channel: Channel) => {
       return {
         label: channel.adaptorUrl,
         formattedValue: `${formatters.formatShortDate(channel.createdAt)} • ${fx.formatAdaInCurrent(channel.availableApprovedCapacity).value}`,
         actions: {
-          rowAction: [{ name: 'channel-details', params: { tag: hex(channel.channelTag, '') }}, 'chevron-right'] as [OnClick, ActionIcon]
-        }
+          rowAction: [
+            {
+              name: "channel-details",
+              params: { tag: hex(channel.channelTag, "") },
+            },
+            "chevron-right",
+          ] as [OnClick, ActionIcon],
+        },
       } as RowConfig;
     });
   })();
   const addAnotherChannelRow: RowConfig = {
-    label: 'Open new channel',
-    formattedValue: '',
-    actions: [
-      [{ name: 'channel-open-wallet-select' }, 'circle-plus']
-    ],
+    label: "Open new channel",
+    formattedValue: "",
+    actions: [[{ name: "channel-open-wallet-select" }, "circle-plus"]],
   };
   return [...channelRows, "separator", addAnotherChannelRow] as RowConfig[];
 });
@@ -42,7 +46,7 @@ const rows = computed((): RowConfig[] => {
 
 <template>
   <MainContainer>
-  <TheHeader :show-fx-currency-switcher="true" />
-  <DataListing :rows="rows" />
+    <TheHeader :show-fx-currency-switcher="true" />
+    <DataListing :rows="rows" />
   </MainContainer>
 </template>

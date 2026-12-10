@@ -1,22 +1,29 @@
-import { type Path as TaggedPath, type CommandError, type CliArg, type CliArgs, execCli, execCliJsonTyped } from './exec.js';
 import {
-  type TxHex,
-  type Wallet,
-} from "./cardano.js";
+  type Path as TaggedPath,
+  type CommandError,
+  type CliArg,
+  type CliArgs,
+  execCli,
+  execCliJsonTyped,
+} from "./exec.js";
+import { type TxHex, type Wallet } from "./cardano.js";
 
 import * as nodeOs from "node:os";
 import * as nodeFs from "node:fs";
 import * as path from "node:path";
-import { err, ok, Result, ResultAsync } from 'neverthrow';
-import * as codec from '@konduit/codec';
-import * as jsonCodecs from '@konduit/codec/json/codecs';
+import { err, ok, Result, ResultAsync } from "neverthrow";
+import * as codec from "@konduit/codec";
+import * as jsonCodecs from "@konduit/codec/json/codecs";
 import * as uint8Array from "@konduit/codec/uint8Array";
-import { type JsonDeserialiser } from '@konduit/codec/json/codecs';
-import { stringify, type Json } from '@konduit/codec/json';
-import type { JsonError } from '@konduit/codec/json/codecs';
-import { fromSafePromiseResultFn, toAsync } from '@konduit/konduit-consumer/neverthrow';
-import type { Milliseconds } from '@konduit/konduit-consumer/time/duration';
-import type { Tagged } from 'type-fest';
+import { type JsonDeserialiser } from "@konduit/codec/json/codecs";
+import { stringify, type Json } from "@konduit/codec/json";
+import type { JsonError } from "@konduit/codec/json/codecs";
+import {
+  fromSafePromiseResultFn,
+  toAsync,
+} from "@konduit/konduit-consumer/neverthrow";
+import type { Milliseconds } from "@konduit/konduit-consumer/time/duration";
+import type { Tagged } from "type-fest";
 import {
   AddressBech32,
   AssetId,
@@ -31,9 +38,12 @@ import {
   TxOutRefHex,
   Value,
   type TxId,
-} from '@konduit/konduit-consumer/cardano';
-import { valueRecords2ValueCodec, type ValueRecord } from '@konduit/konduit-consumer/cardano/connectorClient';
-import { PositiveBigInt } from '@konduit/codec/integers/big';
+} from "@konduit/konduit-consumer/cardano";
+import {
+  valueRecords2ValueCodec,
+  type ValueRecord,
+} from "@konduit/konduit-consumer/cardano/connectorClient";
+import { PositiveBigInt } from "@konduit/codec/integers/big";
 
 export type TxEnvelope = {
   tx: TxCborBytes;
@@ -53,20 +63,18 @@ export namespace TxEnvelope {
       },
       serialise: (eraStr: string): string => `Tx ${eraStr}Era`,
     };
-    return codec.rmap(jsonCodecs.objectOf({
+    return codec.rmap(
+      jsonCodecs.objectOf({
         cborHex: codec.rmap(
           uint8Array.jsonCodec,
           TxCborBytes.unsafeFromBytes,
-          (txCborBytes) => txCborBytes
+          (txCborBytes) => txCborBytes,
         ),
         description: jsonCodecs.json2StringCodec,
         type: codec.pipe(
           jsonCodecs.json2StringCodec,
-          codec.pipe(
-            txEraTag2EraStr,
-            Era.stringCodec,
-          )
-        )
+          codec.pipe(txEraTag2EraStr, Era.stringCodec),
+        ),
       }),
       (json) => ({
         tx: json.cborHex,
@@ -77,60 +85,86 @@ export namespace TxEnvelope {
         cborHex: txEnvelope.tx,
         description: txEnvelope.description,
         type: txEnvelope.era,
-      })
+      }),
     );
   })();
 }
 
-export const execCardanoCli = (args: CliArgs, debug: boolean = false): Result<string, CommandError> => {
-  return execCli('cardano-cli', args, debug);
-}
+export const execCardanoCli = (
+  args: CliArgs,
+  debug: boolean = false,
+): Result<string, CommandError> => {
+  return execCli("cardano-cli", args, debug);
+};
 
-export const execCardanoCliJsonTyped = <T>(args: CliArgs, deserialiser: JsonDeserialiser<T>, debug: boolean = false): Result<T, CommandError | JsonError> => {
-  return execCliJsonTyped('cardano-cli', args, deserialiser, debug);
-}
+export const execCardanoCliJsonTyped = <T>(
+  args: CliArgs,
+  deserialiser: JsonDeserialiser<T>,
+  debug: boolean = false,
+): Result<T, CommandError | JsonError> => {
+  return execCliJsonTyped("cardano-cli", args, deserialiser, debug);
+};
 
 export type Path = string;
 
-const mkJson2ValueRecordDeserialiser = (scriptHash: ScriptHash): JsonDeserialiser<ValueRecord[]> => {
-  const json2ValueEntriesDeserialiser: JsonDeserialiser<[AssetId, PositiveCoin][]> = codec.pipeDeserialisers(
+const mkJson2ValueRecordDeserialiser = (
+  scriptHash: ScriptHash,
+): JsonDeserialiser<ValueRecord[]> => {
+  const json2ValueEntriesDeserialiser: JsonDeserialiser<
+    [AssetId, PositiveCoin][]
+  > = codec.pipeDeserialisers(
     jsonCodecs.dictOf(PositiveCoin.jsonCodec).deserialise,
     (innerObj: { [assetNameHex: string]: PositiveCoin }) => {
-      const tokens: Result<[AssetId, PositiveCoin], JsonError>[] = Object.entries(innerObj)
-        .map(([assetNameHex, positiveCoin]: [string, PositiveCoin]) =>
-          AssetName.jsonCodec.deserialise(assetNameHex).map((assetName: AssetName) => {
-            const assetId = [scriptHash, assetName];
-            return [assetId, positiveCoin] as [AssetId, PositiveCoin]
-          })
+      const tokens: Result<[AssetId, PositiveCoin], JsonError>[] =
+        Object.entries(innerObj).map(
+          ([assetNameHex, positiveCoin]: [string, PositiveCoin]) =>
+            AssetName.jsonCodec
+              .deserialise(assetNameHex)
+              .map((assetName: AssetName) => {
+                const assetId = [scriptHash, assetName];
+                return [assetId, positiveCoin] as [AssetId, PositiveCoin];
+              }),
         );
       return Result.combineWithAllErrors(tokens);
-    }
+    },
   );
   return codec.rmapDeserialiser(
     json2ValueEntriesDeserialiser,
-    (entries: [AssetId, PositiveCoin][]) => entries.map(([unit, quantity]) => ({ unit, quantity } as ValueRecord))
+    (entries: [AssetId, PositiveCoin][]) =>
+      entries.map(([unit, quantity]) => ({ unit, quantity }) as ValueRecord),
   );
-}
+};
 
-const json2ValueRecordsDeserialiser: JsonDeserialiser<ValueRecord[]> = codec.pipeDeserialisers(
-  jsonCodecs.json2ObjectCodec.deserialise,
-  (obj: { [key: string]: Json }): Result<ValueRecord[], JsonError> => {
-    const step = ([unit, quantityOrInnerObj]: [string, Json]): Result<ValueRecord[], JsonError> => {
-      if (unit === "lovelace") {
-        return PositiveCoin.jsonCodec.deserialise(quantityOrInnerObj).map(quantity => [{unit: "lovelace", quantity}]);
-      }
-      return ScriptHash.jsonCodec.deserialise(unit).andThen((scriptHash: ScriptHash) =>
-        mkJson2ValueRecordDeserialiser(scriptHash)(quantityOrInnerObj)
+const json2ValueRecordsDeserialiser: JsonDeserialiser<ValueRecord[]> =
+  codec.pipeDeserialisers(
+    jsonCodecs.json2ObjectCodec.deserialise,
+    (obj: { [key: string]: Json }): Result<ValueRecord[], JsonError> => {
+      const step = ([unit, quantityOrInnerObj]: [string, Json]): Result<
+        ValueRecord[],
+        JsonError
+      > => {
+        if (unit === "lovelace") {
+          return PositiveCoin.jsonCodec
+            .deserialise(quantityOrInnerObj)
+            .map((quantity) => [{ unit: "lovelace", quantity }]);
+        }
+        return ScriptHash.jsonCodec
+          .deserialise(unit)
+          .andThen((scriptHash: ScriptHash) =>
+            mkJson2ValueRecordDeserialiser(scriptHash)(quantityOrInnerObj),
+          );
+      };
+      const results: Result<ValueRecord[], JsonError>[] =
+        Object.entries(obj).map(step);
+      return Result.combineWithAllErrors(results).map((recordsArrays) =>
+        recordsArrays.flat(),
       );
-    };
-    const results: Result<ValueRecord[], JsonError>[] = Object.entries(obj).map(step);
-    return Result.combineWithAllErrors(results).map(recordsArrays => recordsArrays.flat());
-  }
-);
+    },
+  );
 
 const json2ValueDeserialiser: JsonDeserialiser<Value> = codec.pipeDeserialisers(
   json2ValueRecordsDeserialiser,
-  valueRecords2ValueCodec.deserialise
+  valueRecords2ValueCodec.deserialise,
 );
 
 export type TxOut = {
@@ -153,25 +187,35 @@ export namespace TxOut {
    *
    * We normalise both to the script's cbor hex.
    */
-  export const referenceScriptDeserialiser: jsonCodecs.JsonDeserialiser<string | null> = (json) => {
+  export const referenceScriptDeserialiser: jsonCodecs.JsonDeserialiser<
+    string | null
+  > = (json) => {
     if (json === null) return ok(null);
     if (typeof json === "string") return ok(json);
     if (typeof json === "object" && !Array.isArray(json)) {
       const script = (json as Record<string, unknown>).script;
-      if (typeof script === "object" && script !== null && !Array.isArray(script)) {
+      if (
+        typeof script === "object" &&
+        script !== null &&
+        !Array.isArray(script)
+      ) {
         const cborHex = (script as Record<string, unknown>).cborHex;
         if (typeof cborHex === "string") return ok(cborHex);
       }
     }
-    return err(`Expected a reference script (hex string or script object), got: ${stringify(json)}`);
+    return err(
+      `Expected a reference script (hex string or script object), got: ${stringify(json)}`,
+    );
   };
 
   export const jsonDeserialiser: JsonDeserialiser<TxOut> = (() => {
-    const optStr = jsonCodecs.nullableDeserialiser(jsonCodecs.json2StringCodec.deserialise);
+    const optStr = jsonCodecs.nullableDeserialiser(
+      jsonCodecs.json2StringCodec.deserialise,
+    );
     return jsonCodecs.objectOfDeserialiser({
       address: codec.pipeDeserialisers(
         jsonCodecs.json2StringCodec.deserialise,
-        AddressBech32.fromString
+        AddressBech32.fromString,
       ),
       datum: optStr,
       datumhash: optStr,
@@ -183,26 +227,35 @@ export namespace TxOut {
   })();
 }
 
-export type UtxoMap = Tagged<Map<TxOutRefHex, TxOut>, 'UtxoMap'>;
+export type UtxoMap = Tagged<Map<TxOutRefHex, TxOut>, "UtxoMap">;
 
 export namespace UtxoMap {
-  export const jsonDeserialiser: JsonDeserialiser<UtxoMap> = codec.pipeDeserialisers(
-    jsonCodecs.dictOfDeserialiser(TxOut.jsonDeserialiser),
-    (obj: { [txOutRefHex: string]: TxOut }): Result<UtxoMap, JsonError> => {
-      const entries: Result<[TxOutRefHex, TxOut], JsonError>[] = Object.entries(obj)
-        .map(([txOutRefHex, txOut]) =>
-          TxOutRefHex.fromString(txOutRefHex).map((txOutRef: TxOutRefHex) => [txOutRef, txOut] as [TxOutRefHex, TxOut])
+  export const jsonDeserialiser: JsonDeserialiser<UtxoMap> =
+    codec.pipeDeserialisers(
+      jsonCodecs.dictOfDeserialiser(TxOut.jsonDeserialiser),
+      (obj: { [txOutRefHex: string]: TxOut }): Result<UtxoMap, JsonError> => {
+        const entries: Result<[TxOutRefHex, TxOut], JsonError>[] =
+          Object.entries(obj).map(([txOutRefHex, txOut]) =>
+            TxOutRefHex.fromString(txOutRefHex).map(
+              (txOutRef: TxOutRefHex) =>
+                [txOutRef, txOut] as [TxOutRefHex, TxOut],
+            ),
+          );
+        const result: Result<
+          Map<TxOutRefHex, TxOut>,
+          JsonError
+        > = Result.combineWithAllErrors(entries).map(
+          (entriesArray: [TxOutRefHex, TxOut][]) => {
+            const utxoMap = new Map<TxOutRefHex, TxOut>();
+            for (const [txOutRef, txOut] of entriesArray) {
+              utxoMap.set(txOutRef, txOut);
+            }
+            return utxoMap;
+          },
         );
-      const result: Result<Map<TxOutRefHex, TxOut>, JsonError> = Result.combineWithAllErrors(entries).map((entriesArray: [TxOutRefHex, TxOut][]) => {
-        const utxoMap = new Map<TxOutRefHex, TxOut>();
-        for (const [txOutRef, txOut] of entriesArray) {
-          utxoMap.set(txOutRef, txOut);
-        }
-        return utxoMap;
-      });
-      return result as Result<UtxoMap, JsonError>;
-    }
-  );
+        return result as Result<UtxoMap, JsonError>;
+      },
+    );
   export const toUtxos = (utxoMap: UtxoMap): Utxo[] => {
     const result: Utxo[] = [];
     utxoMap.forEach((txOut, txOutRef) => {
@@ -212,19 +265,19 @@ export namespace UtxoMap {
       });
     });
     return result;
-  }
+  };
 }
 
 export type Utxo = { txOutRef: TxOutRefHex; txOut: TxOut };
 
 export type Tip = {
-  block: PositiveBigInt,
-  epoch: PositiveBigInt,
+  block: PositiveBigInt;
+  epoch: PositiveBigInt;
   era: string;
   hash: string;
-  slot: PositiveBigInt,
-  slotInEpoch: PositiveBigInt,
-  slotsToEpochEnd: PositiveBigInt,
+  slot: PositiveBigInt;
+  slotInEpoch: PositiveBigInt;
+  slotsToEpochEnd: PositiveBigInt;
   syncProgress: number;
 };
 
@@ -246,25 +299,29 @@ const json2NumberLikeCodec: jsonCodecs.JsonCodec<number> = {
 };
 
 export namespace Tip {
-  export const jsonDeserialiser: JsonDeserialiser<Tip> = jsonCodecs.objectOfDeserialiser({
-    block: PositiveBigInt.jsonCodec.deserialise,
-    epoch: PositiveBigInt.jsonCodec.deserialise,
-    era: jsonCodecs.json2StringCodec.deserialise,
-    hash: jsonCodecs.json2StringCodec.deserialise,
-    slot: PositiveBigInt.jsonCodec.deserialise,
-    slotInEpoch: PositiveBigInt.jsonCodec.deserialise,
-    slotsToEpochEnd: PositiveBigInt.jsonCodec.deserialise,
-    syncProgress: json2NumberLikeCodec.deserialise,
-  });
+  export const jsonDeserialiser: JsonDeserialiser<Tip> =
+    jsonCodecs.objectOfDeserialiser({
+      block: PositiveBigInt.jsonCodec.deserialise,
+      epoch: PositiveBigInt.jsonCodec.deserialise,
+      era: jsonCodecs.json2StringCodec.deserialise,
+      hash: jsonCodecs.json2StringCodec.deserialise,
+      slot: PositiveBigInt.jsonCodec.deserialise,
+      slotInEpoch: PositiveBigInt.jsonCodec.deserialise,
+      slotsToEpochEnd: PositiveBigInt.jsonCodec.deserialise,
+      syncProgress: json2NumberLikeCodec.deserialise,
+    });
 }
 
-const setNetworkArg = (args: CliArgs, networkMagicNumber: NetworkMagicNumber): void => {
-  if(networkMagicNumber !== NetworkMagicNumber.MAINNET) {
+const setNetworkArg = (
+  args: CliArgs,
+  networkMagicNumber: NetworkMagicNumber,
+): void => {
+  if (networkMagicNumber !== NetworkMagicNumber.MAINNET) {
     args.push(["--testnet-magic", networkMagicNumber]);
   } else {
     args.push("--mainnet");
   }
-}
+};
 
 export type TipError =
   | { type: "TipQueryFailed"; error: CommandError | JsonError }
@@ -281,42 +338,44 @@ export const getTip = (
   networkMagicNumber: NetworkMagicNumber,
   debug: boolean = false,
 ): Result<Tip, TipError> => {
-  const args: CliArgs = [
-    "query", "tip",
-  ];
+  const args: CliArgs = ["query", "tip"];
   setNetworkArg(args, networkMagicNumber);
-  return execCardanoCliJsonTyped(
-    args,
-    Tip.jsonDeserialiser,
-    debug,
-  )
+  return execCardanoCliJsonTyped(args, Tip.jsonDeserialiser, debug)
     .mapErr((error): TipError => ({ type: "TipQueryFailed", error }))
     .andThen((tip): Result<Tip, TipError> => {
-      const syncProgress = typeof tip.syncProgress === 'string' ? parseFloat(tip.syncProgress) : tip.syncProgress;
+      const syncProgress =
+        typeof tip.syncProgress === "string"
+          ? parseFloat(tip.syncProgress)
+          : tip.syncProgress;
       if (syncProgress < 1) {
-        return err<never, TipError>({ type: "NodeNotSynchronised", syncProgress });
+        return err<never, TipError>({
+          type: "NodeNotSynchronised",
+          syncProgress,
+        });
       }
       return ok(tip);
     });
 };
 
-export const queryUtxosByAddress = (address: AddressBech32, networkMagicNumber: NetworkMagicNumber, debug: boolean = false): Result<UtxoMap, CommandError | JsonError> => {
+export const queryUtxosByAddress = (
+  address: AddressBech32,
+  networkMagicNumber: NetworkMagicNumber,
+  debug: boolean = false,
+): Result<UtxoMap, CommandError | JsonError> => {
   const args: CliArgs = [
-    "query", "utxo",
+    "query",
+    "utxo",
     ["--address", address],
-    "--output-json"
+    "--output-json",
   ];
   setNetworkArg(args, networkMagicNumber);
-  return execCardanoCliJsonTyped(
-    args,
-    UtxoMap.jsonDeserialiser,
-    debug,
-  );
+  return execCardanoCliJsonTyped(args, UtxoMap.jsonDeserialiser, debug);
 };
 
 export type TxIdParseError = {
   type: "TxIdParseError";
-  reason: "notHexOrJson" | "notJsonObject" | "missingTxHashField" | "invalidTxHash";
+  reason:
+    "notHexOrJson" | "notJsonObject" | "missingTxHashField" | "invalidTxHash";
   /** The (truncated) output we could not interpret. */
   output: string;
 };
@@ -336,7 +395,9 @@ const truncateOutput = (output: string, maxLength: number = 200): string =>
  * than 10.3.0.0 reject unknown options, so the flag would break them. This
  * parser therefore accepts both shapes.
  */
-export const txIdFromTxIdOutput = (raw: string): Result<TxIdHex, TxIdParseError> => {
+export const txIdFromTxIdOutput = (
+  raw: string,
+): Result<TxIdHex, TxIdParseError> => {
   const trimmed = raw.trim();
 
   // Bare hex — the default text output of every cardano-cli that has the command.
@@ -348,49 +409,62 @@ export const txIdFromTxIdOutput = (raw: string): Result<TxIdHex, TxIdParseError>
   try {
     parsed = JSON.parse(trimmed);
   } catch {
-    return err({ type: "TxIdParseError", reason: "notHexOrJson", output: truncateOutput(trimmed) });
+    return err({
+      type: "TxIdParseError",
+      reason: "notHexOrJson",
+      output: truncateOutput(trimmed),
+    });
   }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    return err({ type: "TxIdParseError", reason: "notJsonObject", output: truncateOutput(trimmed) });
+    return err({
+      type: "TxIdParseError",
+      reason: "notJsonObject",
+      output: truncateOutput(trimmed),
+    });
   }
   const txHash = (parsed as Record<string, unknown>).txhash;
   if (typeof txHash !== "string") {
-    return err({ type: "TxIdParseError", reason: "missingTxHashField", output: truncateOutput(trimmed) });
+    return err({
+      type: "TxIdParseError",
+      reason: "missingTxHashField",
+      output: truncateOutput(trimmed),
+    });
   }
   const fromJson = TxIdHex.fromString(txHash);
   if (fromJson.isErr()) {
-    return err({ type: "TxIdParseError", reason: "invalidTxHash", output: truncateOutput(trimmed) });
+    return err({
+      type: "TxIdParseError",
+      reason: "invalidTxHash",
+      output: truncateOutput(trimmed),
+    });
   }
   return ok(fromJson.value);
 };
 
 export const getTxIdFromTxFile = (
   txFilePath: Path,
-  debug = false
+  debug = false,
 ): Result<TxIdHex, CommandError | TxIdParseError> => {
   return execCardanoCli(
-    [
-      "conway", "transaction", "txid",
-      ["--tx-file", txFilePath],
-    ],
+    ["conway", "transaction", "txid", ["--tx-file", txFilePath]],
     debug,
   ).andThen(txIdFromTxIdOutput);
 };
 
 export const getTxIdFromTxBodyFile = (
   txBodyFilePath: Path,
-  debug = false
+  debug = false,
 ): Result<TxIdHex, CommandError | TxIdParseError> => {
   return execCardanoCli(
-    [
-      "conway", "transaction", "txid",
-      ["--tx-body-file", txBodyFilePath],
-    ],
+    ["conway", "transaction", "txid", ["--tx-body-file", txBodyFilePath]],
     debug,
   ).andThen(txIdFromTxIdOutput);
 };
 
-export const getTxId = (txHex: TxHex, tmpDir: Path | null = null): Result<TxIdHex, CommandError | TxIdParseError> => {
+export const getTxId = (
+  txHex: TxHex,
+  tmpDir: Path | null = null,
+): Result<TxIdHex, CommandError | TxIdParseError> => {
   const rootTmpDir = tmpDir || `${nodeOs.tmpdir()}`;
   const txTmpDir = `${rootTmpDir}/txid-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
   nodeFs.mkdirSync(txTmpDir, { recursive: true });
@@ -410,53 +484,54 @@ export type TimeoutError = {
   timeout: Milliseconds;
 };
 
-export type WaitForUtxoError = CommandError | JsonError | TimeoutError | TxIdParseError;
+export type WaitForUtxoError =
+  CommandError | JsonError | TimeoutError | TxIdParseError;
 
 export const waitForUtxo: (
   txOutRef: TxOutRefHex,
   debug?: boolean,
   delayMs?: number,
   timeoutMs?: number,
-) => ResultAsync<TxOut, WaitForUtxoError> = fromSafePromiseResultFn(async (txOutRef, debug = false, delayMs = 1000, timeoutMs = 200_000,) => {
-  const startTime = Date.now();
-  const loop = async (): Promise<Result<TxOut, WaitForUtxoError>> => {
-    if(Date.now() - startTime < timeoutMs) {
-      return execCardanoCliJsonTyped(
-        [
-          "conway", "query", "utxo",
-          ["--tx-in", txOutRef],
-          "--output-json",
-        ],
-        UtxoMap.jsonDeserialiser,
-        debug,
-      ).match(
-        async (utxos) => {
-          const entries = UtxoMap.toUtxos(utxos).filter(utxo => utxo.txOutRef === txOutRef);
-          if (entries.length === 1) {
-            return ok(entries[0]!.txOut);
-          }
-          await new Promise(resolve => setTimeout(resolve, delayMs));
-          return loop();
-        },
-        async e => err(e)
-      );
-    }
-    return err({
-      type: "TimeoutError",
-      message: `Utxo ${txOutRef} did not appear within ${timeoutMs}ms`,
-      timeout: timeoutMs,
-    } as TimeoutError);
-  }
-  return loop();
-});
+) => ResultAsync<TxOut, WaitForUtxoError> = fromSafePromiseResultFn(
+  async (txOutRef, debug = false, delayMs = 1000, timeoutMs = 200_000) => {
+    const startTime = Date.now();
+    const loop = async (): Promise<Result<TxOut, WaitForUtxoError>> => {
+      if (Date.now() - startTime < timeoutMs) {
+        return execCardanoCliJsonTyped(
+          ["conway", "query", "utxo", ["--tx-in", txOutRef], "--output-json"],
+          UtxoMap.jsonDeserialiser,
+          debug,
+        ).match(
+          async (utxos) => {
+            const entries = UtxoMap.toUtxos(utxos).filter(
+              (utxo) => utxo.txOutRef === txOutRef,
+            );
+            if (entries.length === 1) {
+              return ok(entries[0]!.txOut);
+            }
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
+            return loop();
+          },
+          async (e) => err(e),
+        );
+      }
+      return err({
+        type: "TimeoutError",
+        message: `Utxo ${txOutRef} did not appear within ${timeoutMs}ms`,
+        timeout: timeoutMs,
+      } as TimeoutError);
+    };
+    return loop();
+  },
+);
 
 const flattenTxId = (txId: TxId | TxIdHex): TxId => {
-  if (typeof txId === 'string') {
+  if (typeof txId === "string") {
     return TxIdHex.toTxId(txId);
   } else {
     return txId;
   }
-}
+};
 
 // This function assumes that there is no other consumer of a given
 // transaction output #0 as it awaits for that particular UTxO.
@@ -468,16 +543,25 @@ export const waitForTx = (
   timeoutMs = 200_000,
 ): ResultAsync<null, WaitForUtxoError> => {
   const txId = flattenTxId(txIdOrTxIdRef);
-  if(debug) console.log(`[cardanoCli] wait-for-tx: txid=${txId} timeoutMs=${timeoutMs}`);
+  if (debug)
+    console.log(
+      `[cardanoCli] wait-for-tx: txid=${txId} timeoutMs=${timeoutMs}`,
+    );
   const txOutRef = TxOutRefHex.fromTxOutRef({ txId, txIx: TxIx.fromDigits(0) });
   const start = Date.now();
   return waitForUtxo(txOutRef, debug, delayMs, timeoutMs)
     .map((): null => {
-      if(debug) console.log(`[cardanoCli] wait-for-tx-confirmed: txid=${txId} elapsedMs=${Date.now() - start}`);
+      if (debug)
+        console.log(
+          `[cardanoCli] wait-for-tx-confirmed: txid=${txId} elapsedMs=${Date.now() - start}`,
+        );
       return null;
     })
     .mapErr((err) => {
-      if(debug) console.error(`[cardanoCli] wait-for-tx-timeout: txid=${txId} elapsedMs=${Date.now() - start} err=${String(err)}`);
+      if (debug)
+        console.error(
+          `[cardanoCli] wait-for-tx-timeout: txid=${txId} elapsedMs=${Date.now() - start} err=${String(err)}`,
+        );
       return err;
     });
 };
@@ -489,23 +573,26 @@ export const signTxEnvelope = function (
   tmpDir: Path | null = null, // When null we will use system temp dir
 ): Result<TxEnvelope, jsonCodecs.JsonError | CommandError | string> {
   const txTmpDir = tmpDir || `${nodeOs.tmpdir()}`;
-  const txEnvelopeJson = jsonCodecs.mkStringifier(TxEnvelope.jsonCodec)(txEnvelope);
+  const txEnvelopeJson = jsonCodecs.mkStringifier(TxEnvelope.jsonCodec)(
+    txEnvelope,
+  );
   const unsignedTxFile = `${txTmpDir}/unsigned.tx.json`;
   const signedTxFile = `${txTmpDir}/sined.tx.json`;
   nodeFs.writeFileSync(unsignedTxFile, txEnvelopeJson);
   return execCardanoCli(
     [
-      "conway", "transaction", "sign",
+      "conway",
+      "transaction",
+      "sign",
       ["--tx-file", unsignedTxFile],
       ["--signing-key-file", skeyFile],
       ["--out-file", signedTxFile],
     ],
     debug,
-  )
-    .andThen(() => {
-      const signedTxJsonStr = nodeFs.readFileSync(signedTxFile, "utf8");
-      return jsonCodecs.mkParser(TxEnvelope.jsonCodec)(signedTxJsonStr);
-    });
+  ).andThen(() => {
+    const signedTxJsonStr = nodeFs.readFileSync(signedTxFile, "utf8");
+    return jsonCodecs.mkParser(TxEnvelope.jsonCodec)(signedTxJsonStr);
+  });
 };
 
 export const signTx = function (
@@ -514,7 +601,7 @@ export const signTx = function (
   tmpDir: Path | null = null, // When null we will use system temp dir
   debug = false,
 ): Result<TxHex, CommandError | JsonError> {
-  return getTxId(txHex).andThen(txIdHex => {
+  return getTxId(txHex).andThen((txIdHex) => {
     // Create temp directory for transaction signing
     const rootTmpDir = tmpDir || `${nodeOs.tmpdir()}`;
     const txTmpDir = `${rootTmpDir}/tx-${txIdHex}`;
@@ -533,7 +620,9 @@ export const signTx = function (
     // Sign the transaction
     return execCardanoCli(
       [
-        "conway", "transaction", "sign",
+        "conway",
+        "transaction",
+        "sign",
         ["--tx-body-file", txBodyFile],
         ["--signing-key-file", skeyFile],
         ["--out-file", txSignedFile],
@@ -548,7 +637,7 @@ export const signTx = function (
   });
 };
 
-export type TxEnvelopeFile = Tagged<Path, 'TxEnvelopeFile'>;
+export type TxEnvelopeFile = Tagged<Path, "TxEnvelopeFile">;
 
 const persistFailedTx = (txFile: Path, label: string): void => {
   const TX_DIAG_DIR = process.env.ROOT_DIR || process.cwd();
@@ -569,22 +658,25 @@ export const submitTxFromEnvelopeFile = (
   intervalMs = 1_000,
   timeoutMs = 180_000,
 ): ResultAsync<TxIdHex, WaitForUtxoError> => {
-  if(debug) console.log(`[cardanoCli] submitTxFromEnvelopeFile: txFile=${txFile}`);
-  return toAsync(execCardanoCli(
-    [
-      "conway", "transaction", "submit",
-      ["--tx-file", txFile],
-    ],
-    debug,
-  ))
+  if (debug)
+    console.log(`[cardanoCli] submitTxFromEnvelopeFile: txFile=${txFile}`);
+  return toAsync(
+    execCardanoCli(
+      ["conway", "transaction", "submit", ["--tx-file", txFile]],
+      debug,
+    ),
+  )
     .andThen(() => toAsync(getTxIdFromTxFile(txFile, debug)))
     .andThen((txId) => {
-      if(debug) console.log(`[cardanoCli] submit-ok: txid=${txId} file=${txFile}`);
+      if (debug)
+        console.log(`[cardanoCli] submit-ok: txid=${txId} file=${txFile}`);
       return waitForTx(txId, debug, intervalMs, timeoutMs).map(() => txId);
     })
     .mapErr((err) => {
-      if(debug) {
-        console.error(`[cardanoCli] submit-fail: file=${txFile} err=${String(err)}`);
+      if (debug) {
+        console.error(
+          `[cardanoCli] submit-fail: file=${txFile} err=${String(err)}`,
+        );
         persistFailedTx(txFile, "submit-fail");
       }
       return err;
@@ -598,14 +690,16 @@ export const submitTxEnvelope = (
   intervalMs = 1_000,
   timeoutMs = 180_000,
 ): ResultAsync<TxIdHex, WaitForUtxoError> => {
-  const txEnvelopeJson = jsonCodecs.mkStringifier(TxEnvelope.jsonCodec)(txEnvelope);
+  const txEnvelopeJson = jsonCodecs.mkStringifier(TxEnvelope.jsonCodec)(
+    txEnvelope,
+  );
   const rootTmpDir = tmpDir || `${nodeOs.tmpdir()}`;
   const txTmpDir = `${rootTmpDir}/tx-submit-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
   nodeFs.mkdirSync(txTmpDir, { recursive: true });
   const txEnvelopeFile = `${txTmpDir}/tx.json`;
   nodeFs.writeFileSync(txEnvelopeFile, txEnvelopeJson);
   return submitTxFromEnvelopeFile(txEnvelopeFile, debug, intervalMs, timeoutMs);
-}
+};
 
 export const submitTx = (
   txHex: TxHex,
@@ -615,33 +709,37 @@ export const submitTx = (
   timeoutMs = 180_000,
   debug = true,
 ): ResultAsync<TxIdHex, WaitForUtxoError> => {
-  return toAsync(getTxId(txHex))
-    .andThen((txIdHex) => {
-      // Create temp directory for transaction submission
-      const rootTmpDir = tmpDir || `${nodeOs.tmpdir()}`;
-      const txTmpDir = `${rootTmpDir}/tx-submit-${txIdHex}`;
-      nodeFs.mkdirSync(txTmpDir, { recursive: true });
-      const txTag = (() => {
-        switch (era) {
-          case "conway":
-            return "Tx ConwayEra";
-          case "babbage":
-            return "Tx BabbageEra";
-          case "dijkstra":
-            return "Tx DijkstraEra";
-        }
-      })();
-      // Prepare transaction body for submission
-      const txEnvelope = {
-        type: txTag,
-        description: "Ledger Cddl Format",
-        cborHex: txHex,
-      };
-      const txEnvelopeFile = `${txTmpDir}/tx.json`;
-      nodeFs.writeFileSync(txEnvelopeFile, JSON.stringify(txEnvelope));
-      return submitTxFromEnvelopeFile(txEnvelopeFile, debug, intervalMs, timeoutMs);
+  return toAsync(getTxId(txHex)).andThen((txIdHex) => {
+    // Create temp directory for transaction submission
+    const rootTmpDir = tmpDir || `${nodeOs.tmpdir()}`;
+    const txTmpDir = `${rootTmpDir}/tx-submit-${txIdHex}`;
+    nodeFs.mkdirSync(txTmpDir, { recursive: true });
+    const txTag = (() => {
+      switch (era) {
+        case "conway":
+          return "Tx ConwayEra";
+        case "babbage":
+          return "Tx BabbageEra";
+        case "dijkstra":
+          return "Tx DijkstraEra";
+      }
+    })();
+    // Prepare transaction body for submission
+    const txEnvelope = {
+      type: txTag,
+      description: "Ledger Cddl Format",
+      cborHex: txHex,
+    };
+    const txEnvelopeFile = `${txTmpDir}/tx.json`;
+    nodeFs.writeFileSync(txEnvelopeFile, JSON.stringify(txEnvelope));
+    return submitTxFromEnvelopeFile(
+      txEnvelopeFile,
+      debug,
+      intervalMs,
+      timeoutMs,
+    );
   });
-}
+};
 
 export type InsufficientFundsError = {
   type: "InsufficientFunds";
@@ -666,15 +764,13 @@ export const selectUtxos = (
   InsufficientFundsError
 > => {
   const amountLovelaceBig = BigInt(amountLovelace);
-  const sortedUtxos = [...utxoMap.entries()].sort(
-    ([_aKey, a], [_bKey, b]) => {
-      const aL = a.value.lovelace as unknown as bigint;
-      const bL = b.value.lovelace as unknown as bigint;
-      if (bL > aL) return 1;
-      if (bL < aL) return -1;
-      return 0;
-    },
-  );
+  const sortedUtxos = [...utxoMap.entries()].sort(([_aKey, a], [_bKey, b]) => {
+    const aL = a.value.lovelace as unknown as bigint;
+    const bL = b.value.lovelace as unknown as bigint;
+    if (bL > aL) return 1;
+    if (bL < aL) return -1;
+    return 0;
+  });
   const selectedUtxos: UtxoMap = new Map<TxOutRefHex, TxOut>() as UtxoMap;
   let totalLovelaceBig = 0n;
   for (const [txOutRef, utxo] of sortedUtxos) {
@@ -697,7 +793,7 @@ export const selectUtxos = (
 const MAX_TRANSFER_RECIPIENTS = 60;
 export type Recipient = {
   amount: number;
-  address: AddressBech32
+  address: AddressBech32;
 };
 
 export type TransferFundsError =
@@ -750,7 +846,9 @@ export async function transferFunds(
   };
 
   const queryArgs: CliArgs = [
-    "conway", "query", "utxo",
+    "conway",
+    "query",
+    "utxo",
     ["--address", walletAddress],
     "--output-json",
   ];
@@ -774,9 +872,16 @@ export async function transferFunds(
 
   const unsigedTxFile = `${walletTmpDir}/split.body.json`;
   const buildArgs: CliArgs = [
-    "conway", "transaction", "build",
-    ...Array.from(selectedUtxos.value.selectedUtxos.keys()).map((txOutRef) => ["--tx-in", txOutRef] as CliArg),
-    ...recipients.map((recipient) => ["--tx-out", `${recipient.address}+${recipient.amount}`] as CliArg),
+    "conway",
+    "transaction",
+    "build",
+    ...Array.from(selectedUtxos.value.selectedUtxos.keys()).map(
+      (txOutRef) => ["--tx-in", txOutRef] as CliArg,
+    ),
+    ...recipients.map(
+      (recipient) =>
+        ["--tx-out", `${recipient.address}+${recipient.amount}`] as CliArg,
+    ),
     ["--change-address", walletAddress],
     ["--out-file", unsigedTxFile],
   ];
@@ -791,7 +896,9 @@ export async function transferFunds(
 
   const sign = execCardanoCli(
     [
-      "conway", "transaction", "sign",
+      "conway",
+      "transaction",
+      "sign",
       ["--signing-key-file", walletSkeyFile],
       ["--tx-body-file", unsigedTxFile],
       ["--out-file", signedTxFile],
@@ -802,7 +909,10 @@ export async function transferFunds(
     return err({ type: "CommandFailed", step: "sign", error: sign.error });
   }
 
-  if(debug) console.log(`[cardanoCli] transferFunds: built unsigned tx, recipients=${recipients.length} totalLovelace=${totalSplit}`);
+  if (debug)
+    console.log(
+      `[cardanoCli] transferFunds: built unsigned tx, recipients=${recipients.length} totalLovelace=${totalSplit}`,
+    );
   const submitted = await submitTxFromEnvelopeFile(signedTxFile, debug);
   if (submitted.isErr()) {
     return err({ type: "SubmitFailed", error: submitted.error });
@@ -811,7 +921,11 @@ export async function transferFunds(
 }
 
 export type CreateWalletError =
-  | { type: "CommandFailed"; step: "key-gen" | "address-build"; error: CommandError }
+  | {
+      type: "CommandFailed";
+      step: "key-gen" | "address-build";
+      error: CommandError;
+    }
   | { type: "AddressParseFailed"; address: string; error: JsonError };
 
 // | Generate a fresh payment-only wallet on the given network and return its
@@ -824,7 +938,8 @@ export const createWallet = (
   debug = false,
 ): Result<Wallet, CreateWalletError> => {
   const walletTmpDir =
-    tmpDir ?? `${nodeOs.tmpdir()}/wallet-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
+    tmpDir ??
+    `${nodeOs.tmpdir()}/wallet-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
   nodeFs.mkdirSync(walletTmpDir, { recursive: true });
 
   const vkeyFile = `${walletTmpDir}/wallet.vkey`;
@@ -833,29 +948,45 @@ export const createWallet = (
 
   return execCardanoCli(
     [
-      "conway", "address", "key-gen",
+      "conway",
+      "address",
+      "key-gen",
       ["--verification-key-file", vkeyFile],
       ["--signing-key-file", skeyFile],
     ],
     debug,
   )
-    .mapErr((error): CreateWalletError => ({ type: "CommandFailed", step: "key-gen", error }))
+    .mapErr((error): CreateWalletError => ({
+      type: "CommandFailed",
+      step: "key-gen",
+      error,
+    }))
     .andThen(() => {
       const buildArgs: CliArgs = [
-        "conway", "address", "build",
+        "conway",
+        "address",
+        "build",
         ["--payment-verification-key-file", vkeyFile],
         ["--out-file", addrFile],
       ];
       setNetworkArg(buildArgs, networkMagicNumber);
 
-      return execCardanoCli(buildArgs, debug)
-        .mapErr((error): CreateWalletError => ({ type: "CommandFailed", step: "address-build", error }));
+      return execCardanoCli(buildArgs, debug).mapErr(
+        (error): CreateWalletError => ({
+          type: "CommandFailed",
+          step: "address-build",
+          error,
+        }),
+      );
     })
     .andThen(() => {
       const addrStr = nodeFs.readFileSync(addrFile, "utf8").trim();
       return AddressBech32.fromString(addrStr)
-        .mapErr((error): CreateWalletError => ({ type: "AddressParseFailed", address: addrStr, error }))
+        .mapErr((error): CreateWalletError => ({
+          type: "AddressParseFailed",
+          address: addrStr,
+          error,
+        }))
         .map((addr): Wallet => ({ addr, skeyFile: skeyFile as TaggedPath }));
     });
 };
-

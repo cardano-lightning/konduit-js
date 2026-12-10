@@ -22,7 +22,9 @@ export type FiatUnitSymbol =
   | "BritishPound"
   | "CHFCent";
 
-export type FiatCurrencyUnit = { [K in FiatUnitSymbol]: FiatUnit<K> }[FiatUnitSymbol];
+export type FiatCurrencyUnit = {
+  [K in FiatUnitSymbol]: FiatUnit<K>;
+}[FiatUnitSymbol];
 
 const mkFiatBigIntCodec = <UTag extends string>(
   label: UTag,
@@ -43,7 +45,8 @@ const mkFiatNamespace = <UTag extends string>(label: UTag) => {
     bigIntCodec,
   );
 
-  const fromNonNegativeBigInt = (v: NonNegativeBigInt): FiatUnit<UTag> => v as FiatUnit<UTag>;
+  const fromNonNegativeBigInt = (v: NonNegativeBigInt): FiatUnit<UTag> =>
+    v as FiatUnit<UTag>;
   const fromBigInt = (v: bigint): Result<FiatUnit<UTag>, string> =>
     bigIntCodec.deserialise(v);
   const fromJson = (v: Json) => jsonCodec.deserialise(v);
@@ -56,7 +59,8 @@ const mkFiatNamespace = <UTag extends string>(label: UTag) => {
     a: FiatUnit<UTag>,
     b: FiatUnit<UTag>,
   ): Result<FiatUnit<UTag>, string> => fromBigInt(a - b);
-  const subtractAbs = (a: FiatUnit<UTag>, b: FiatUnit<UTag>): FiatUnit<UTag> => (a >= b ? a - b : b - a) as FiatUnit<UTag>;
+  const subtractAbs = (a: FiatUnit<UTag>, b: FiatUnit<UTag>): FiatUnit<UTag> =>
+    (a >= b ? a - b : b - a) as FiatUnit<UTag>;
   const ord = mkOrdForScalar<FiatUnit<UTag>>();
 
   return {
@@ -145,9 +149,10 @@ export namespace UsCent {
     const remaindercent = (cent as bigint) % 100n;
     const decimalPart = remaindercent.toString().padStart(2, "0");
     return new Decimal(`${dollars}.${decimalPart}`) as UsDecimal;
-  }
+  };
 
-  export const fromUsMillicentFloor = (millicent: UsMillicent): UsCent => (millicent as bigint / 1000n) as UsCent;
+  export const fromUsMillicentFloor = (millicent: UsMillicent): UsCent =>
+    ((millicent as bigint) / 1000n) as UsCent;
 }
 
 // One millicent is one thousandth of a cent, or 1/100,000 of a dollar
@@ -164,14 +169,16 @@ export namespace UsMillicent {
     subtract,
     zero,
   } = mkFiatNamespace("UsMillicent");
-  export const fromUsCent = (cent: UsCent): UsMillicent => (cent as bigint * 1000n) as UsMillicent;
+  export const fromUsCent = (cent: UsCent): UsMillicent =>
+    ((cent as bigint) * 1000n) as UsMillicent;
   export const toDollarsDecimal = (millicent: UsMillicent): UsDecimal => {
     const dollars = (millicent as bigint) / 100000n;
     const remainderMillicent = (millicent as bigint) % 100000n;
     const decimalPart = remainderMillicent.toString().padStart(5, "0");
     return new Decimal(`${dollars}.${decimalPart}`) as UsDecimal;
-  }
-  export const subtractAbs = (a: UsMillicent, b: UsMillicent): UsMillicent => (a >= b ? a - b : b - a) as UsMillicent;
+  };
+  export const subtractAbs = (a: UsMillicent, b: UsMillicent): UsMillicent =>
+    (a >= b ? a - b : b - a) as UsMillicent;
 }
 
 export type UsDollar = FiatUnit<"UsDollar">;
@@ -256,7 +263,4 @@ export namespace CHFCent {
 
 export type FiatSymbol =
   // | "CHF"
-  | "EUR"
-  | "GBP"
-  | "USD";
-
+  "EUR" | "GBP" | "USD";

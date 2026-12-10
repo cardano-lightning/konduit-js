@@ -1,7 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { CborWriter } from "../../src/cbor/CborWriter";
 import { deserialiseCbor } from "../../src/cbor/codecs/sync";
-import { isCborNull, isCborUndefined, isIndefiniteArray, isIndefiniteMap } from "../../src/cbor/core";
+import {
+  isCborNull,
+  isCborUndefined,
+  isIndefiniteArray,
+  isIndefiniteMap,
+} from "../../src/cbor/core";
 import { unwrapOk } from "../assertions";
 
 describe("deserialiseCbor (primitive types)", () => {
@@ -87,10 +92,10 @@ describe("deserialiseCbor (primitive types)", () => {
   it("decodes definite-length array with mixed types", () => {
     const writer = new CborWriter();
     writer.writeStartArray(4);
-    writer.writeInt(1);                  // bigint
-    writer.writeTextString("two");       // string
-    writer.writeBoolean(true);           // boolean
-    writer.writeNull();                  // cborNull
+    writer.writeInt(1); // bigint
+    writer.writeTextString("two"); // string
+    writer.writeBoolean(true); // boolean
+    writer.writeNull(); // cborNull
     writer.writeEndArray();
 
     const bytes = writer.encode();
@@ -117,7 +122,7 @@ describe("deserialiseCbor (primitive types)", () => {
 
   it("decodes indefinite-length array with mixed types", () => {
     const writer = new CborWriter();
-    writer.writeStartArray();            // indefinite
+    writer.writeStartArray(); // indefinite
     writer.writeInt(42);
     writer.writeTextString("hello");
     writer.writeBoolean(false);
@@ -126,7 +131,8 @@ describe("deserialiseCbor (primitive types)", () => {
     const bytes = writer.encode();
     const cbor = unwrapOk(deserialiseCbor(bytes));
 
-    if(!isIndefiniteArray(cbor)) throw new Error("Expected an indefinite array");
+    if (!isIndefiniteArray(cbor))
+      throw new Error("Expected an indefinite array");
     expect(cbor.items).toHaveLength(3);
     expect(cbor.items[0]).toBe(42n);
     expect(cbor.items[1]).toBe("hello");
@@ -170,7 +176,7 @@ describe("deserialiseCbor (primitive types)", () => {
     const bytes = writer.encode();
     const cbor = unwrapOk(deserialiseCbor(bytes));
 
-    if(!isIndefiniteMap(cbor)) throw new Error("Expected an indefinite map");
+    if (!isIndefiniteMap(cbor)) throw new Error("Expected an indefinite map");
 
     expect(cbor.items.get("num")).toBe(10n);
     expect(cbor.items.get(1n)).toBe("one");
@@ -195,13 +201,11 @@ describe("deserialiseCbor (primitive types)", () => {
     const bytes = writer.encode();
     const cbor = unwrapOk(deserialiseCbor(bytes));
 
-    if(!Array.isArray(cbor))
-      throw new Error("Expected an array");
+    if (!Array.isArray(cbor)) throw new Error("Expected an array");
 
     expect(cbor[0]).toBe(1n);
     const innerMap = cbor[1];
-    if(!(innerMap instanceof Map))
-      throw new Error("Expected a Map");
+    if (!(innerMap instanceof Map)) throw new Error("Expected a Map");
     expect(innerMap.get("k")).toBe(4n);
   });
 
@@ -219,10 +223,9 @@ describe("deserialiseCbor (primitive types)", () => {
 
     const bytes = writer.encode();
     const cbor = unwrapOk(deserialiseCbor(bytes));
-    if(!(cbor instanceof Map))
-      throw new Error("Expected a Map");
+    if (!(cbor instanceof Map)) throw new Error("Expected a Map");
     const innerArr = cbor.get("k");
-    if(!Array.isArray(innerArr)) throw new Error("Expected an array");
+    if (!Array.isArray(innerArr)) throw new Error("Expected an array");
     expect(innerArr).toHaveLength(3);
     expect(innerArr[0]).toBe(1n);
     expect(innerArr[1]).toBe(2n);
@@ -290,7 +293,7 @@ describe("deserialiseCbor (primitive types)", () => {
     const bytes = writer.encode();
     const cbor = unwrapOk(deserialiseCbor(bytes));
 
-    if(!isIndefiniteArray(cbor)) {
+    if (!isIndefiniteArray(cbor)) {
       throw new Error("Expected an indefinite array");
     }
     const arr = cbor.items;
@@ -298,17 +301,16 @@ describe("deserialiseCbor (primitive types)", () => {
     expect(arr[0]).toBe(1n);
 
     const innerArr = arr[1]!;
-    if(!isIndefiniteArray(innerArr)) {
+    if (!isIndefiniteArray(innerArr)) {
       throw new Error("Expected an indefinite array");
     }
     expect(innerArr.items[0]).toBe(2n);
     expect(innerArr.items[1]).toBe(3n);
 
     const innerMap = arr[2]!;
-    if(!isIndefiniteMap(innerMap)) {
+    if (!isIndefiniteMap(innerMap)) {
       throw new Error("Expected an indefinite map");
     }
     expect(innerMap.items.get("k")).toBe(4n);
   });
-
 });

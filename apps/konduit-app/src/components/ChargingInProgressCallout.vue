@@ -1,9 +1,9 @@
 <script lang="ts">
 export type Progress =
-  | { type: 'submitting' }
-  | { type: 'submitted' }
-  | { type: 'on-chain'; txHash: string }
-  | { type: 'approved' };
+  | { type: "submitting" }
+  | { type: "submitted" }
+  | { type: "on-chain"; txHash: string }
+  | { type: "approved" };
 
 export type Props = {
   progress: Progress;
@@ -20,10 +20,7 @@ const props = defineProps<Props>();
 </script>
 
 <template>
-  <Callout
-    :title="'Lightning charging in progress'"
-    :variant="'info'"
-  >
+  <Callout :title="'Lightning charging in progress'" :variant="'info'">
     <template #icon>
       <BatteryThrobber />
     </template>
@@ -42,8 +39,10 @@ const props = defineProps<Props>();
       <li>
         <template v-if="props.progress.type === 'on-chain'">
           <SquareCheckBig />
-          FIXME: LINK
-          The transaction <Link :href="'#'" :use-bold="true" :show-icon="true">was&nbsp;confirmed</Link>.
+          FIXME: LINK The transaction
+          <Link :href="'#'" :use-bold="true" :show-icon="true"
+            >was&nbsp;confirmed</Link
+          >.
         </template>
         <template v-if="props.progress.type === 'submitted'">
           <Square />

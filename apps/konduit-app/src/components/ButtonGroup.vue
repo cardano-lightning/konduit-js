@@ -4,9 +4,9 @@ import { type Props as ButtonProps } from "./Button.vue";
 import Button from "./Button.vue";
 
 export type Props = {
-  buttons: ButtonProps[],
-  styleFlipped?: boolean,
-  style?: Record<string, string> | null | undefined
+  buttons: ButtonProps[];
+  styleFlipped?: boolean;
+  style?: Record<string, string> | null | undefined;
 };
 
 const props = defineProps<Props>();
@@ -15,10 +15,13 @@ const style = computed(() => {
   return props.style ?? {};
 });
 
-watch(() => props.buttons, (newVal: any) => {
-  console.log('Buttons prop changed!', newVal)
-}, { deep: true })
-
+watch(
+  () => props.buttons,
+  (newVal: any) => {
+    console.log("Buttons prop changed!", newVal);
+  },
+  { deep: true },
+);
 </script>
 
 <template>

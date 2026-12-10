@@ -16,14 +16,20 @@ export type AdaptorFx = {
 };
 
 export namespace AdaptorFx {
-  export const msatToLovelace = (fx: AdaptorFx, amountMsat: Millisatoshi): Result<Lovelace, string> => {
-    const dividend =  fx.bitcoin.mul(amountMsat);
+  export const msatToLovelace = (
+    fx: AdaptorFx,
+    amountMsat: Millisatoshi,
+  ): Result<Lovelace, string> => {
+    const dividend = fx.bitcoin.mul(amountMsat);
     const divisor = fx.ada.mul(100_000);
     const lovelace = BigInt(dividend.div(divisor).trunc().toString());
     return Lovelace.fromBigInt(lovelace);
   };
 
-  export const lovelaceToMsat = (fx: AdaptorFx, amountLovelace: Lovelace): Result<Millisatoshi, string> => {
+  export const lovelaceToMsat = (
+    fx: AdaptorFx,
+    amountLovelace: Lovelace,
+  ): Result<Millisatoshi, string> => {
     const dividend = fx.ada.mul(amountLovelace).mul(100_000);
     const msat = BigInt(dividend.div(fx.bitcoin).trunc().toString());
     return Millisatoshi.fromBigInt(msat);
@@ -33,8 +39,12 @@ export namespace AdaptorFx {
     jsonCodecs.objectOf({
       created_at: POSIXMilliseconds.jsonCodec,
       base: jsonCodecs.altJsonCodecs(
-        [jsonCodecs.constant("usd" as const), jsonCodecs.constant("eur" as const)],
-        (adaSer, btcSer) => (b: "usd" | "eur") => (b === "usd" ? adaSer("usd") : btcSer("eur")),
+        [
+          jsonCodecs.constant("usd" as const),
+          jsonCodecs.constant("eur" as const),
+        ],
+        (adaSer, btcSer) => (b: "usd" | "eur") =>
+          b === "usd" ? adaSer("usd") : btcSer("eur"),
       ),
       ada: jsonCodecs.json2NumberCodec,
       bitcoin: jsonCodecs.json2NumberCodec,
@@ -50,7 +60,6 @@ export namespace AdaptorFx {
       base: fx.base,
       ada: fx.ada.toNumber(),
       bitcoin: fx.bitcoin.toNumber(),
-    })
+    }),
   );
 }
-

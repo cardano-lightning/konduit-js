@@ -22,10 +22,15 @@ let isFirstOpening = computed(() => channels.value.length == 0);
       </div>
       <Hr />
       <Card
-        :action="() => router.push({
-          name: 'channel-open-embedded-wallet-top-up',
-          query: router.currentRoute.value.query.redirectTo ? { redirectTo: router.currentRoute.value.query.redirectTo } : undefined,
-        })"
+        :action="
+          () =>
+            router.push({
+              name: 'channel-open-embedded-wallet-top-up',
+              query: router.currentRoute.value.query.redirectTo
+                ? { redirectTo: router.currentRoute.value.query.redirectTo }
+                : undefined,
+            })
+        "
         :title="'Embedded wallet'"
         :variant="'neutral'"
       >
@@ -37,25 +42,18 @@ let isFirstOpening = computed(() => channels.value.length == 0);
           <br />One extra top up needed and you're ready!
         </template>
       </Card>
-      <Card
-        :title="'Browser wallet'"
-        :variant="'neutral'"
-        :disabled="true"
-      >
+      <Card :title="'Browser wallet'" :variant="'neutral'" :disabled="true">
         <template #icon>
           <SquareDot />
         </template>
         Connect a wallet from this browser for seamless funding.
       </Card>
-      <Card
-        :title="'External wallet'"
-        :variant="'neutral'"
-        :disabled="true"
-      >
+      <Card :title="'External wallet'" :variant="'neutral'" :disabled="true">
         <template #icon>
           <SquareArrowOutUpRight />
         </template>
-        Use external browser wallet via a simple sharing page and fund the channel from there.
+        Use external browser wallet via a simple sharing page and fund the
+        channel from there.
       </Card>
     </div>
   </MainContainer>
@@ -71,4 +69,3 @@ let isFirstOpening = computed(() => channels.value.length == 0);
   text-align: center;
 }
 </style>
-

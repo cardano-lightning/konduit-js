@@ -1,12 +1,29 @@
 import type { Tagged } from "type-fest";
 import { ok, type Result } from "neverthrow";
 import { Ed25519VerificationKey } from "@konduit/cardano-keys";
-import { json2TxOutRefCodec, TxCborBytes, TxHash, unsafeTxCborBytes, type TxInfo } from "../cardano.js";
+import {
+  json2TxOutRefCodec,
+  TxCborBytes,
+  TxHash,
+  unsafeTxCborBytes,
+  type TxInfo,
+} from "../cardano.js";
 import { POSIXMilliseconds, ValidDate } from "../time/absolute.js";
-import { ChannelTag,  KeyTag, type ConsumerEd25519VerificationKey } from "./core.js";
+import {
+  ChannelTag,
+  KeyTag,
+  type ConsumerEd25519VerificationKey,
+} from "./core.js";
 import type { AdaptorEd25519VerificationKey } from "../adaptorClient/adaptorInfo.js";
 import { json2AdaptorEd25519VerificationKeyCodec } from "../adaptorClient/adaptorInfo.js";
-import { Days, Hours, json2SecondsCodec, Milliseconds, Minutes, Seconds } from "../time/duration.js";
+import {
+  Days,
+  Hours,
+  json2SecondsCodec,
+  Milliseconds,
+  Minutes,
+  Seconds,
+} from "../time/duration.js";
 import { Lovelace } from "../cardano.js";
 import type { JsonCodec } from "@konduit/codec/json/codecs";
 import * as codec from "@konduit/codec";
@@ -20,7 +37,6 @@ import { NonNegativeBigInt } from "@konduit/codec/integers/big";
 import type { ZeroToNine } from "@konduit/codec/integers/smallish";
 import { unwrapOrPanic } from "../neverthrow.js";
 import { mkJson2PollingInfoCodec, PollingInfo } from "../polling.js";
-
 
 // We use four categories of tx maturity to optimize a bit the syncing
 // strategy and not overhelm the backend.
@@ -36,11 +52,14 @@ export type TxAge = Milliseconds;
 // * from highly to volatile - "Volatile"
 // * from volatile to volatility threshold - "BarelyVolatile"
 // * above volatility threshold - "NonVolatile"
-export type ThresholdsSpec = Tagged<{
-  HighlyVolatileLimit: TxAge;
-  VolatileLimit: TxAge;
-  VoalatilityLimit: TxAge;
-}, "ThresholdsSpec">;
+export type ThresholdsSpec = Tagged<
+  {
+    HighlyVolatileLimit: TxAge;
+    VolatileLimit: TxAge;
+    VoalatilityLimit: TxAge;
+  },
+  "ThresholdsSpec"
+>;
 
 export namespace ThresholdsSpec {
   export const fromLimits = (
@@ -49,20 +68,21 @@ export namespace ThresholdsSpec {
     volatilityLimit: Days,
   ): ThresholdsSpec => {
     return {
-      HighlyVolatileLimit: Milliseconds.fromSeconds(Seconds.fromMinutes(highlyVolatileLimit)),
-      VolatileLimit: Milliseconds.fromSeconds(Seconds.fromMinutes(volatileLimit)),
+      HighlyVolatileLimit: Milliseconds.fromSeconds(
+        Seconds.fromMinutes(highlyVolatileLimit),
+      ),
+      VolatileLimit: Milliseconds.fromSeconds(
+        Seconds.fromMinutes(volatileLimit),
+      ),
       VoalatilityLimit: Milliseconds.fromSeconds(
-        Seconds.fromMinutes(
-          Minutes.fromHours(
-            Hours.fromDays(volatilityLimit)
-          )
-        )
+        Seconds.fromMinutes(Minutes.fromHours(Hours.fromDays(volatilityLimit))),
       ),
     } as ThresholdsSpec;
-  }
+  };
 }
 
-export type TxMaturity = "OffChain" | "HighlyVolatile" | "Volatile" | "BarelyVolatile" | "NonVolatile";
+export type TxMaturity =
+  "OffChain" | "HighlyVolatile" | "Volatile" | "BarelyVolatile" | "NonVolatile";
 export namespace TxMaturity {
   export const OFFCHAIN = "OffChain" as TxMaturity;
   export const fromTimestamps = (
@@ -72,11 +92,14 @@ export namespace TxMaturity {
   ): TxMaturity => {
     if (txBlockTimestamp == null) return "OffChain";
     const age = Milliseconds.fromDiffTime(syncingTime, txBlockTimestamp);
-    if (Milliseconds.ord.isLessThan(age, thresholdsSpec.HighlyVolatileLimit)) return "HighlyVolatile";
-    if (Milliseconds.ord.isLessThan(age, thresholdsSpec.VolatileLimit)) return "Volatile";
-    if (Milliseconds.ord.isLessThan(age, thresholdsSpec.VoalatilityLimit)) return "BarelyVolatile";
+    if (Milliseconds.ord.isLessThan(age, thresholdsSpec.HighlyVolatileLimit))
+      return "HighlyVolatile";
+    if (Milliseconds.ord.isLessThan(age, thresholdsSpec.VolatileLimit))
+      return "Volatile";
+    if (Milliseconds.ord.isLessThan(age, thresholdsSpec.VoalatilityLimit))
+      return "BarelyVolatile";
     return "NonVolatile";
-  }
+  };
 }
 
 export type SyncingFrequency = Milliseconds;
@@ -86,10 +109,10 @@ export type SyncingFrequency = Milliseconds;
 // judge the thread based on the head(s) of the transaction
 // queues.
 export type TxSyncingSpec = {
-  "OffChain": SyncingFrequency;
-  "HighlyVolatile": SyncingFrequency;
-  "Volatile": SyncingFrequency;
-  "BarelyVolatile": SyncingFrequency;
+  OffChain: SyncingFrequency;
+  HighlyVolatile: SyncingFrequency;
+  Volatile: SyncingFrequency;
+  BarelyVolatile: SyncingFrequency;
   // "NonVolatile" tx's are not synced at all.
 };
 export namespace TxSyncingSpec {
@@ -100,24 +123,28 @@ export namespace TxSyncingSpec {
     barelyVolatile: Hours,
   ): TxSyncingSpec => {
     return {
-      "OffChain": Milliseconds.fromSeconds(offChain),
-      "HighlyVolatile": Milliseconds.fromSeconds(Seconds.fromMinutes(highlyVolatile)),
-      "Volatile": Milliseconds.fromSeconds(Seconds.fromMinutes(volatile)),
-      "BarelyVolatile": Milliseconds.fromSeconds(Seconds.fromMinutes(Minutes.fromHours(barelyVolatile))),
+      OffChain: Milliseconds.fromSeconds(offChain),
+      HighlyVolatile: Milliseconds.fromSeconds(
+        Seconds.fromMinutes(highlyVolatile),
+      ),
+      Volatile: Milliseconds.fromSeconds(Seconds.fromMinutes(volatile)),
+      BarelyVolatile: Milliseconds.fromSeconds(
+        Seconds.fromMinutes(Minutes.fromHours(barelyVolatile)),
+      ),
     } as TxSyncingSpec;
-  }
+  };
   export const shouldTxBeSynced = (
     now: POSIXMilliseconds,
     lastSync: POSIXMilliseconds | null,
     maturity: TxMaturity,
-    syncingSpec: TxSyncingSpec
+    syncingSpec: TxSyncingSpec,
   ): boolean => {
     if (maturity === "NonVolatile") return false;
     const frequency = syncingSpec[maturity];
     if (lastSync == null) return true;
     const timeSinceLastSync = Milliseconds.fromDiffTime(now, lastSync);
     return Milliseconds.ord.isGreaterThanOrEqual(timeSinceLastSync, frequency);
-  }
+  };
 }
 
 export type TxBase = {
@@ -130,11 +157,11 @@ export namespace TxBase {
   // FIXME: This is just a stub!
   export const hasExpired = (_tx: TxBase) => {
     return false;
-  }
+  };
 
   export const getChannelOutputRef = (tx: TxBase) => {
     return { txId: tx.txHash, txIx: tx.txIx } as TxOutRef;
-  }
+  };
 }
 
 export type OpenTx = TxBase & {
@@ -164,7 +191,9 @@ export const json2OpenTxCodec: JsonCodec<OpenTx> = codec.rmap(
     consumer: json2Ed25519VerificationKeyCodec,
     created: jsonCodecs.nullable(json2ValidDateCodec),
     last_submitted: jsonCodecs.nullable(json2ValidDateCodec),
-    tx_cbor: jsonCodecs.nullable(codec.rmap(uint8Array.jsonCodec, unsafeTxCborBytes, (bytes) => bytes)),
+    tx_cbor: jsonCodecs.nullable(
+      codec.rmap(uint8Array.jsonCodec, unsafeTxCborBytes, (bytes) => bytes),
+    ),
     tx_hash: TxHash.jsonCodec,
     tx_ix: jsonCodecs.nullable(TxIx.jsonCodec),
     type: jsonCodecs.constant("OpenTx" as const),
@@ -211,13 +240,15 @@ export type AddTx = TxBase & {
 
 export const isAddTx = (tx: ConsumerTx): tx is AddTx => {
   return tx.type === "AddTx";
-}
+};
 
 export const json2AddTxCodec: JsonCodec<AddTx> = codec.rmap(
   jsonCodecs.objectOf({
     amount: Lovelace.jsonCodec,
     last_submitted: jsonCodecs.nullable(json2ValidDateCodec),
-    tx_cbor: jsonCodecs.nullable(codec.rmap(uint8Array.jsonCodec, unsafeTxCborBytes, (bytes) => bytes)),
+    tx_cbor: jsonCodecs.nullable(
+      codec.rmap(uint8Array.jsonCodec, unsafeTxCborBytes, (bytes) => bytes),
+    ),
     tx_hash: TxHash.jsonCodec,
     tx_ix: jsonCodecs.nullable(TxIx.jsonCodec),
     type: jsonCodecs.constant("AddTx" as const),
@@ -261,7 +292,9 @@ export type CloseTx = TxBase & {
 export const json2CloseTxCodec: JsonCodec<CloseTx> = codec.rmap(
   jsonCodecs.objectOf({
     last_submitted: jsonCodecs.nullable(json2ValidDateCodec),
-    tx_cbor: jsonCodecs.nullable(codec.rmap(uint8Array.jsonCodec, unsafeTxCborBytes, (bytes) => bytes)),
+    tx_cbor: jsonCodecs.nullable(
+      codec.rmap(uint8Array.jsonCodec, unsafeTxCborBytes, (bytes) => bytes),
+    ),
     tx_hash: TxHash.jsonCodec,
     tx_ix: jsonCodecs.nullable(TxIx.jsonCodec),
     type: jsonCodecs.constant("CloseTx" as const),
@@ -291,32 +324,40 @@ export type ConsumerTx = OpenTx | AddTx | CloseTx;
 export type AnyChannelTx = ConsumerTx | SubTx;
 
 export namespace AnyChannelTx {
-  export const fromTxInfo = (_txInfo: TxInfo): Result<AnyChannelTx | null, string> => {
+  export const fromTxInfo = (
+    _txInfo: TxInfo,
+  ): Result<AnyChannelTx | null, string> => {
     // FIXME: not implemented yet
     return ok(null);
-  }
+  };
 }
 
-export const json2ConsumerTxCodec: JsonCodec<ConsumerTx> = jsonCodecs.altJsonCodecs(
-  [json2OpenTxCodec, json2AddTxCodec, json2CloseTxCodec],
-  (serOpen, serAdd, serClose) => (tx: ConsumerTx) => {
-    switch (tx.type) {
-      case "OpenTx":
-        return serOpen(tx);
-      case "AddTx":
-        return serAdd(tx);
-      case "CloseTx":
-        return serClose(tx);
-    }
-  },
-);
+export const json2ConsumerTxCodec: JsonCodec<ConsumerTx> =
+  jsonCodecs.altJsonCodecs(
+    [json2OpenTxCodec, json2AddTxCodec, json2CloseTxCodec],
+    (serOpen, serAdd, serClose) => (tx: ConsumerTx) => {
+      switch (tx.type) {
+        case "OpenTx":
+          return serOpen(tx);
+        case "AddTx":
+          return serAdd(tx);
+        case "CloseTx":
+          return serClose(tx);
+      }
+    },
+  );
 
 export type TxVoalatilityLimit = Tagged<NonNegativeBigInt, "BlockDepth">;
 export namespace TxVoalatilityLimit {
   // Setting up larger thresholds then 2160 makes little sense.
-  export const fromDigits = (n0: 0 | 1 | 2, n1?: ZeroToNine, n2?: ZeroToNine, n3?: ZeroToNine): TxVoalatilityLimit => {
+  export const fromDigits = (
+    n0: 0 | 1 | 2,
+    n1?: ZeroToNine,
+    n2?: ZeroToNine,
+    n3?: ZeroToNine,
+  ): TxVoalatilityLimit => {
     return NonNegativeBigInt.fromDigits(n0, n1, n2, n3) as TxVoalatilityLimit;
-  }
+  };
 }
 
 // This structure together with the current tip/timestamp
@@ -365,18 +406,18 @@ export type ConsumerTxHistory = Tagged<ConsumerTx[], "ConsumerTxHistory">;
 export namespace ConsumerTxHistory {
   export const unafeFromArray = (txs: ConsumerTx[]): ConsumerTxHistory => {
     return txs as ConsumerTxHistory;
-  }
+  };
   export const clone = (history: ConsumerTxHistory): ConsumerTxHistory => {
     return Array.from(history) as ConsumerTxHistory;
-  }
+  };
 }
 
 export type UtxoState =
-  | "NotFound"
-  | { unspent: TxInfo }
-  | { consumedBy: TxInfo }
+  "NotFound" | { unspent: TxInfo } | { consumedBy: TxInfo };
 
-export type GetUtxoState = (txOutRef: TxOutRef) => Promise<Result<UtxoState, string>>;
+export type GetUtxoState = (
+  txOutRef: TxOutRef,
+) => Promise<Result<UtxoState, string>>;
 
 export class L1Channel {
   private readonly TX_MATURITY_THRESHOLD_SPEC = ThresholdsSpec.fromLimits(
@@ -390,17 +431,18 @@ export class L1Channel {
     // which will enforce syncing anyway to sync other party
     // activity.
     Days.fromDigits(3), // barely-volatile - above that we do not enforce
-                        // resyncing based on the tx itself. We w
+    // resyncing based on the tx itself. We w
   );
 
-  private readonly SYNCING_FREQUENCY_SPEC: TxSyncingSpec = TxSyncingSpec.fromFrequencies(
-    // In essence we request syncing of off-chain txs at every possible opportunity.
-    Seconds.fromDigits(2, 0), // off-chain
-    // after that we slow down gradually...
-    Minutes.fromDigits(3), // highly-volatile
-    Minutes.fromDigits(1, 5), // volatile
-    Hours.fromDigits(3), // barely-volatile
-  );
+  private readonly SYNCING_FREQUENCY_SPEC: TxSyncingSpec =
+    TxSyncingSpec.fromFrequencies(
+      // In essence we request syncing of off-chain txs at every possible opportunity.
+      Seconds.fromDigits(2, 0), // off-chain
+      // after that we slow down gradually...
+      Minutes.fromDigits(3), // highly-volatile
+      Minutes.fromDigits(1, 5), // volatile
+      Hours.fromDigits(3), // barely-volatile
+    );
 
   // TODO: Switch to something like:
   // `ConsumerTxId` - then the tx is present in the history
@@ -421,18 +463,21 @@ export class L1Channel {
   // given the tx and syncing history and the predefined
   // sync frequency thresholds.
   public getChannelUtxoToQuery = (now: POSIXMilliseconds): TxOutRef | null => {
-    const possibleUtxoWithMaturity = (
-      (): { lastSyncedAt: ValidDate | null; maturity: TxMaturity; utxo: TxOutRef } | null => {
-
+    const possibleUtxoWithMaturity = ((): {
+      lastSyncedAt: ValidDate | null;
+      maturity: TxMaturity;
+      utxo: TxOutRef;
+    } | null => {
       const lastSuccessfulSync = this._onChainThread.lastSuccessfulFetch;
       // If we do not have any indexed transactions
       // let's try to see if there is submitted opening transction
       // which requires syncing.
-      if(lastSuccessfulSync == null || lastSuccessfulSync.value.length == 0) {
-        const submittedTxs = this._txHistory.filter(tx => tx.lastSubmitted != null);
+      if (lastSuccessfulSync == null || lastSuccessfulSync.value.length == 0) {
+        const submittedTxs = this._txHistory.filter(
+          (tx) => tx.lastSubmitted != null,
+        );
         // No submitted txs so nothing to sync
-        if(submittedTxs.length == 0)
-          return null;
+        if (submittedTxs.length == 0) return null;
         const lastSubmittedTx = submittedTxs[submittedTxs.length - 1]!;
         // FIXME:
         // We should probably apply some threshold here. Maybe along those lines:
@@ -446,20 +491,23 @@ export class L1Channel {
         // OR NOT:
         // * We can all the time fallback to null so the default
         // * syncing fallback will kick in eventually as well ;-)
-        if(TxBase.hasExpired(lastSubmittedTx)) {
+        if (TxBase.hasExpired(lastSubmittedTx)) {
           return null;
         }
         return {
-          lastSyncedAt: lastSuccessfulSync ? lastSuccessfulSync.fetchedAt : null,
+          lastSyncedAt: lastSuccessfulSync
+            ? lastSuccessfulSync.fetchedAt
+            : null,
           maturity: TxMaturity.OFFCHAIN,
-          utxo: TxBase.getChannelOutputRef(lastSubmittedTx)
-        }
+          utxo: TxBase.getChannelOutputRef(lastSubmittedTx),
+        };
       }
-      const lastOnChainUTxo = lastSuccessfulSync.value[lastSuccessfulSync.value.length - 1]!;
+      const lastOnChainUTxo =
+        lastSuccessfulSync.value[lastSuccessfulSync.value.length - 1]!;
       const maturity = TxMaturity.fromTimestamps(
         POSIXMilliseconds.fromValidDate(lastSuccessfulSync.fetchedAt),
         POSIXMilliseconds.fromValidDate(lastOnChainUTxo.blockTimestamp),
-        this.TX_MATURITY_THRESHOLD_SPEC
+        this.TX_MATURITY_THRESHOLD_SPEC,
       );
       return {
         lastSyncedAt: lastSuccessfulSync.fetchedAt,
@@ -468,18 +516,17 @@ export class L1Channel {
       };
     })();
 
-    if(possibleUtxoWithMaturity == null) return null;
+    if (possibleUtxoWithMaturity == null) return null;
     const { lastSyncedAt, maturity, utxo } = possibleUtxoWithMaturity;
     const shouldSync = TxSyncingSpec.shouldTxBeSynced(
       now,
-      lastSyncedAt?POSIXMilliseconds.fromValidDate(lastSyncedAt):null,
+      lastSyncedAt ? POSIXMilliseconds.fromValidDate(lastSyncedAt) : null,
       maturity,
-      this.SYNCING_FREQUENCY_SPEC
+      this.SYNCING_FREQUENCY_SPEC,
     );
-    if(!shouldSync) return null;
+    if (!shouldSync) return null;
     return utxo;
-  }
-
+  };
 
   // FIXME: Not finished, not tested and not integrated.
   // public doSync = async (getUtxoState: GetUtxoState): Promise<Result<boolean, string>> => {
@@ -542,16 +589,14 @@ export class L1Channel {
     onChainThread?: PollingInfo<ChannelTxOut[]>,
   ) {
     this._txHistory = txHistory;
-    this._onChainThread = onChainThread ?? new PollingInfo<ChannelTxOut[]>(null);
+    this._onChainThread =
+      onChainThread ?? new PollingInfo<ChannelTxOut[]>(null);
   }
 
-  public static open(
-    openTx: OpenTx,
-  ) {
+  public static open(openTx: OpenTx) {
     let txHistory = ConsumerTxHistory.unafeFromArray([openTx]);
     return new L1Channel(txHistory);
   }
-
 
   public get txHistory(): ConsumerTxHistory {
     return ConsumerTxHistory.clone(this._txHistory);
@@ -571,7 +616,10 @@ export class L1Channel {
   // }
 
   get openTx(): OpenTx {
-    return this._txHistory.slice().reverse().find((tx): tx is OpenTx => tx.type === "OpenTx")!;
+    return this._txHistory
+      .slice()
+      .reverse()
+      .find((tx): tx is OpenTx => tx.type === "OpenTx")!;
   }
 
   get consumerVerificationKey(): ConsumerEd25519VerificationKey {
@@ -587,16 +635,13 @@ export class L1Channel {
   }
 
   get totalSubmittedCapacity(): Lovelace {
-    const total:bigint = this._txHistory.slice(1).reduce(
-      (acc, tx) => {
-        if(isAddTx(tx)) return (acc + tx.amount as bigint);
-        return acc;
-      },
-      this.openTx.amount as bigint,
-    );
+    const total: bigint = this._txHistory.slice(1).reduce((acc, tx) => {
+      if (isAddTx(tx)) return (acc + tx.amount) as bigint;
+      return acc;
+    }, this.openTx.amount as bigint);
     return unwrapOrPanic(
       Lovelace.fromBigInt(total),
-      "Panic: total channel funds are negative or exceed total Lovelace supply"
+      "Panic: total channel funds are negative or exceed total Lovelace supply",
     );
   }
 
@@ -617,22 +662,31 @@ export class L1Channel {
   public canClose = (): boolean => {
     const lastTx = this._txHistory[this._txHistory.length - 1]!;
     return lastTx.type !== "CloseTx";
-  }
+  };
 
   public closeSubmitted = (closeTx: CloseTx) => {
-    this._txHistory = ConsumerTxHistory.unafeFromArray([...this._txHistory, closeTx]);
-  }
+    this._txHistory = ConsumerTxHistory.unafeFromArray([
+      ...this._txHistory,
+      closeTx,
+    ]);
+  };
 
   public isLastTxOnChain = (): boolean => {
     const lastTx = this._txHistory[this._txHistory.length - 1]!;
-    const onChainTxs =  this._onChainThread.lastSuccessfulFetch?.value || []
-    return onChainTxs.some(onChainTx => TxHash.ord.areEqual(onChainTx.txOutRef.txId, lastTx.txHash!)) ?? false;
-  }
+    const onChainTxs = this._onChainThread.lastSuccessfulFetch?.value || [];
+    return (
+      onChainTxs.some((onChainTx) =>
+        TxHash.ord.areEqual(onChainTx.txOutRef.txId, lastTx.txHash!),
+      ) ?? false
+    );
+  };
 }
 
 export const json2L1ChannelCodec: JsonCodec<L1Channel> = (() => {
   const json2L1ChannelRecordCodec = jsonCodecs.objectOf({
-    on_chain_thread: mkJson2PollingInfoCodec(jsonCodecs.arrayOf(json2ChannelTxOutCodec)),
+    on_chain_thread: mkJson2PollingInfoCodec(
+      jsonCodecs.arrayOf(json2ChannelTxOutCodec),
+    ),
     tx_history: jsonCodecs.arrayOf(json2ConsumerTxCodec),
   });
 
@@ -649,7 +703,6 @@ export const json2L1ChannelCodec: JsonCodec<L1Channel> = (() => {
         on_chain_thread: channel.onChainThread,
         tx_history: channel.txHistory,
       };
-    }
+    },
   );
 })();
-

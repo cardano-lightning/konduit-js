@@ -22,9 +22,12 @@ We use `vue-tsc` as a TS compiler.
 
 ### Nix shell
 
-Our nix shell provides the basic tools needed for the development - node, yarn, etc. To enter the nix shell, run: `$ nix develop`.
+Our nix shell provides the basic tools needed for the development - node, yarn,
+etc. To enter the nix shell, run: `$ nix develop`.
 
-Some of the project level binaries are exposed through simple shell script wrappers. So **after** `yarn install`, you should be able to use `vue-tsc`, `vue-language-server`, `typescript-language-server` from anywhere in the repo.
+Some of the project level binaries are exposed through simple shell script
+wrappers. So **after** `yarn install`, you should be able to use `vue-tsc`,
+`vue-language-server`, `typescript-language-server` from anywhere in the repo.
 
 ### Devel cycle
 
@@ -35,11 +38,15 @@ At the root level of the repo:
 
 #### konduit-app
 
-Please check ./apps/konduit-app/README.md for more details about the devel cycle of the app.
+Please check ./apps/konduit-app/README.md for more details about the devel cycle
+of the app.
 
 ### Nix build
 
-The app is nixified so we can reliably build and deploy it. To build the app with nix, run: `$ nix build .#app`. If you change JS dependencies please update the hash in `nix/default.nix`. More detailed instructions can be found in the file.
+The app is nixified so we can reliably build and deploy it. To build the app
+with nix, run: `$ nix build .#app`. If you change JS dependencies please update
+the hash in `nix/default.nix`. More detailed instructions can be found in the
+file.
 
 ## Learnings
 
@@ -49,13 +56,17 @@ The app is nixified so we can reliably build and deploy it. To build the app wit
 
 Random points about package cross-references in the monorepo:
 
-* `composite: true` and `declaration: true` are required for libraries used by other packages.
+- `composite: true` and `declaration: true` are required for libraries used by
+  other packages.
 
-* `references` must be used to point to other packages in the monorepo on the `tsconfig.json`. This may seem redundant to `package.json` dependencies, but is required by the `tsc`.
+- `references` must be used to point to other packages in the monorepo on the
+  `tsconfig.json`. This may seem redundant to `package.json` dependencies, but
+  is required by the `tsc`.
 
-* Modules which are exposed by a given library should be listed in the `exports` field of the `package.json` so the importing package can find them.
+- Modules which are exposed by a given library should be listed in the `exports`
+  field of the `package.json` so the importing package can find them.
 
-* We import cross-package only using the package name, not relative paths.
+- We import cross-package only using the package name, not relative paths.
 
 #### Vite stuff
 
@@ -63,4 +74,3 @@ Its not entirely clear why vite ought to be in a lib that is not itself the app
 (and so doesn't need bundling ...?)
 
 Regardless, for now we have vite in the libs.
-

@@ -27,14 +27,16 @@ function handleClick(event: MouseEvent) {
 
 <template>
   <button
-    :class="(props.primary ? 'primary' : 'secondary') + (props.styleFlipped ? ' flipped' : '')"
+    :class="
+      (props.primary ? 'primary' : 'secondary') +
+      (props.styleFlipped ? ' flipped' : '')
+    "
     :disabled="props.disabled"
     @click="handleClick"
   >
-  {{ label }}
+    {{ label }}
   </button>
 </template>
-
 
 <style scoped>
 button {
@@ -82,6 +84,4 @@ button:focus,
 button:focus-visible {
   outline: 0 auto -webkit-focus-ring-color;
 }
-
 </style>
-

@@ -38,12 +38,8 @@ const onClick = () => {
     <template v-else-if="currentCurrency === 'USD'">
       <CircleAdaSign />
     </template>
-    <template v-else-if="currentCurrency === 'EUR'">
-      EUR
-    </template>
-    <template v-else-if="currentCurrency === 'GBP'">
-      GBP
-    </template>
+    <template v-else-if="currentCurrency === 'EUR'"> EUR </template>
+    <template v-else-if="currentCurrency === 'GBP'"> GBP </template>
   </div>
 </template>
 

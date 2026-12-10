@@ -12,39 +12,49 @@ import { orPlaceholder } from "../utils/formatters";
 const notifications = useNotifications();
 
 const forgetReload = () => {
-  forget()
-    .then((_) => {
-      notifications.redirectSuccess(
-        "All settings have been forgotten.",
-        { name: "launch" }
-      );
+  forget().then((_) => {
+    notifications.redirectSuccess("All settings have been forgotten.", {
+      name: "launch",
     });
+  });
 };
 
 const writeSettings = () => {
-  if(!konduitConsumer.value) {
-    notifications.error(
-      "Cannot export settings: no wallet is configured."
-    );
+  if (!konduitConsumer.value) {
+    notifications.error("Cannot export settings: no wallet is configured.");
     return;
   }
-  const json = json2KonduitConsumerCodec.serialise(konduitConsumer.value as AppKonduitConsumer);
+  const json = json2KonduitConsumerCodec.serialise(
+    konduitConsumer.value as AppKonduitConsumer,
+  );
   writeJson(json, "konduit.json");
 };
 
 const formattedConnector = orPlaceholder(cardanoConnector.value?.baseUrl);
-
 </script>
 
 <template>
   <MainContainer>
     <TheHeader :back="'home'" />
-    <DataListing :rows="[
-      { label: 'Cardano connector', formattedValue: formattedConnector, actions: [['edit-cardano-connector-url', 'pen']] },
-      'separator',
-      { label: 'Export', formattedValue: '', actions: [[writeSettings,'download']] },
-      { label: 'Forget', formattedValue: '', actions: [[forgetReload, 'trash']] },
-    ]" />
+    <DataListing
+      :rows="[
+        {
+          label: 'Cardano connector',
+          formattedValue: formattedConnector,
+          actions: [['edit-cardano-connector-url', 'pen']],
+        },
+        'separator',
+        {
+          label: 'Export',
+          formattedValue: '',
+          actions: [[writeSettings, 'download']],
+        },
+        {
+          label: 'Forget',
+          formattedValue: '',
+          actions: [[forgetReload, 'trash']],
+        },
+      ]"
+    />
   </MainContainer>
 </template>
-

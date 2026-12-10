@@ -3,7 +3,11 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import FancyAmount from "../components/FancyAmount.vue";
 import { useDefaultFormatters } from "../composables/l10n";
 import { POSIXSeconds } from "@konduit/konduit-consumer/time/absolute";
-import { AnyPreciseDuration, NormalisedDuration, Seconds } from "@konduit/konduit-consumer/time/duration";
+import {
+  AnyPreciseDuration,
+  NormalisedDuration,
+  Seconds,
+} from "@konduit/konduit-consumer/time/duration";
 import { Lovelace } from "@konduit/konduit-consumer/cardano";
 import { useEmbeddedWalletDetails } from "../composables/walletDetails";
 import { wallet } from "../store";
@@ -17,7 +21,9 @@ const { toCurrentCurrency } = useFx();
 // Amount section:
 // * Total balance section
 const amount = computed(() => {
-  const adaAmount = AdaAmount.fromLovelace(walletBalance.value || Lovelace.zero);
+  const adaAmount = AdaAmount.fromLovelace(
+    walletBalance.value || Lovelace.zero,
+  );
   return toCurrentCurrency(adaAmount).unwrapOr(adaAmount);
 });
 
@@ -36,16 +42,20 @@ onMounted(() => {
 });
 
 const formattedSyncInfo = computed(() => {
-  if(walletBalanceInfo?.value?.lastSuccessfulFetch != null) {
+  if (walletBalanceInfo?.value?.lastSuccessfulFetch != null) {
     const secondsSinceLastSync = Seconds.fromDiffTime(
       now.value,
-      POSIXSeconds.fromValidDate(walletBalanceInfo.value.lastSuccessfulFetch.fetchedAt)
+      POSIXSeconds.fromValidDate(
+        walletBalanceInfo.value.lastSuccessfulFetch.fetchedAt,
+      ),
     );
-    if(secondsSinceLastSync == 0) return "Synced just now";
+    if (secondsSinceLastSync == 0) return "Synced just now";
 
     let normalized = (() => {
-      let normalized = NormalisedDuration.fromAnyPreciseDuration(AnyPreciseDuration.fromSeconds(secondsSinceLastSync));
-      if(secondsSinceLastSync < 60) {
+      let normalized = NormalisedDuration.fromAnyPreciseDuration(
+        AnyPreciseDuration.fromSeconds(secondsSinceLastSync),
+      );
+      if (secondsSinceLastSync < 60) {
         return normalized;
       }
       return { ...normalized, seconds: Seconds.fromDigits(0) };
@@ -59,7 +69,7 @@ const formattedSyncInfo = computed(() => {
 <template>
   <div class="wallet-balance">
     <FancyAmount :amount="amount">
-    <template #subscript>{{ formattedSyncInfo }}</template>
+      <template #subscript>{{ formattedSyncInfo }}</template>
     </FancyAmount>
   </div>
 </template>

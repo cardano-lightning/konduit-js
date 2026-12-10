@@ -5,62 +5,65 @@ import { useToast, TYPE, type ToastInterface } from "vue-toastification";
 
 // FIXME: We recently transitioned to `composable/history` and `appBack` approach to the navigation.
 // This module sholud be adjusted to that approach.
-export function useNotifications(_router: Router | null = null, _toast: ToastInterface | null = null) {
+export function useNotifications(
+  _router: Router | null = null,
+  _toast: ToastInterface | null = null,
+) {
   const router: Router = (() => {
-    if(_router) return _router;
+    if (_router) return _router;
     return useRouter();
   })();
 
   const toast: ToastInterface = (() => {
-    if(_toast) return _toast;
+    if (_toast) return _toast;
     return useToast();
   })();
 
   function success(message: string) {
-    logs.archive(message, 'success');
+    logs.archive(message, "success");
     toast(message, {
-        type: TYPE.SUCCESS
+      type: TYPE.SUCCESS,
     });
   }
 
   function redirectSuccess(message: string, route: RouteLocationRaw) {
-    logs.push(message, 'success');
+    logs.push(message, "success");
     router.push(route);
   }
 
   function warn(message: string) {
-    logs.archive(message, 'warning');
+    logs.archive(message, "warning");
     toast(message, {
-        type: TYPE.WARNING
+      type: TYPE.WARNING,
     });
   }
 
   function redirectWarn(message: string, route: RouteLocationRaw) {
-    logs.push(message, 'warning');
+    logs.push(message, "warning");
     router.push(route);
   }
 
   function error(message: string) {
-    logs.archive(message, 'error');
+    logs.archive(message, "error");
     toast(message, {
-        type: TYPE.ERROR
+      type: TYPE.ERROR,
     });
   }
 
   function redirectError(message: string, route: RouteLocationRaw) {
-    logs.push(message, 'error');
+    logs.push(message, "error");
     router.push(route);
   }
 
   function info(message: string) {
-    logs.archive(message, 'info');
+    logs.archive(message, "info");
     toast(message, {
-        type: TYPE.INFO
+      type: TYPE.INFO,
     });
   }
 
   function redirectInfo(message: string, route: RouteLocationRaw) {
-    logs.push(message, 'info');
+    logs.push(message, "info");
     router.push(route);
   }
 
@@ -72,16 +75,17 @@ export function useNotifications(_router: Router | null = null, _toast: ToastInt
     error,
     redirectError,
     info,
-    redirectInfo
+    redirectInfo,
   };
 }
-
 
 export const Notifications: Plugin = {
   install(app: App) {
     // Dependency checks (optional but good practice)
     if (!app.config.globalProperties.$router) {
-      throw new Error('NotificationsPlugin requires Vue Router to be installed first.');
+      throw new Error(
+        "NotificationsPlugin requires Vue Router to be installed first.",
+      );
     }
     const router = app.config.globalProperties.$router as Router;
 
@@ -99,25 +103,25 @@ export const Notifications: Plugin = {
         if (entry) {
           let toastType: TYPE;
           switch (entry.type) {
-            case 'success':
+            case "success":
               toastType = TYPE.SUCCESS;
               break;
-            case 'warning':
+            case "warning":
               toastType = TYPE.WARNING;
               break;
-            case 'error':
+            case "error":
               toastType = TYPE.ERROR;
               break;
-            case 'debug':
+            case "debug":
               toastType = TYPE.DEFAULT;
               break;
-            case 'info':
+            case "info":
             default:
               toastType = TYPE.INFO;
               break;
           }
           toast(entry.message, {
-            type: toastType
+            type: toastType,
           });
         }
       }
@@ -125,10 +129,9 @@ export const Notifications: Plugin = {
     const notifications = useNotifications(router, toast);
 
     // Optional: Provide the composable for injection (e.g., inject('notifications') in components)
-    app.provide('notifications', notifications);
+    app.provide("notifications", notifications);
 
     // Optional: Add global method, e.g., this.$notify.success(msg) in components
     app.config.globalProperties.$notify = notifications;
   },
 };
-

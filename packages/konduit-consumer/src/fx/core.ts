@@ -32,30 +32,43 @@ type CryptoCurrencyUnit = ADAUnit | BTCUnit;
 // And we do not want to overcomplicate the typing here.
 export type CurrencyUnit = FiatCurrencyUnit | CryptoCurrencyUnit;
 
-export type ExchangeRateBody = { numerator: PositiveDecimal; denominator: PositiveDecimal };
-export type ExchangeRate<U1 extends CurrencyUnit, U2 extends CurrencyUnit> = Tagged<
-  ExchangeRateBody,
-  "ExchangeRate",
-  { unit1: U1; unit2: U2 }
->;
+export type ExchangeRateBody = {
+  numerator: PositiveDecimal;
+  denominator: PositiveDecimal;
+};
+export type ExchangeRate<
+  U1 extends CurrencyUnit,
+  U2 extends CurrencyUnit,
+> = Tagged<ExchangeRateBody, "ExchangeRate", { unit1: U1; unit2: U2 }>;
 
 export namespace ExchangeRate {
-  export const cast = <U1 extends CurrencyUnit, U2 extends CurrencyUnit>(body: ExchangeRateBody): ExchangeRate<U1, U2> => body as any as ExchangeRate<U1, U2>;
-  export const fromPositiveDecimal = <U1 extends CurrencyUnit, U2 extends CurrencyUnit>(
+  export const cast = <U1 extends CurrencyUnit, U2 extends CurrencyUnit>(
+    body: ExchangeRateBody,
+  ): ExchangeRate<U1, U2> => body as any as ExchangeRate<U1, U2>;
+  export const fromPositiveDecimal = <
+    U1 extends CurrencyUnit,
+    U2 extends CurrencyUnit,
+  >(
     decimal: PositiveDecimal,
   ): ExchangeRate<U1, U2> => {
-    return  cast<U1, U2>({ numerator: decimal, denominator: PositiveDecimal.one });
-  }
+    return cast<U1, U2>({
+      numerator: decimal,
+      denominator: PositiveDecimal.one,
+    });
+  };
   export const jsonCodec = codec.rmap(
     PositiveDecimal.jsonCodec,
-    p => fromPositiveDecimal(p),
-    er => er.numerator.div(er.denominator) as PositiveDecimal
-  )
+    (p) => fromPositiveDecimal(p),
+    (er) => er.numerator.div(er.denominator) as PositiveDecimal,
+  );
   export const reverse = <U1 extends CurrencyUnit, U2 extends CurrencyUnit>(
     rate: ExchangeRate<U1, U2>,
   ): ExchangeRate<U2, U1> => {
-    return cast<U2, U1>({ numerator: rate.denominator, denominator: rate.numerator, });
-  }
+    return cast<U2, U1>({
+      numerator: rate.denominator,
+      denominator: rate.numerator,
+    });
+  };
   export const pipe = <
     U1 extends CurrencyUnit,
     U2 extends CurrencyUnit,
@@ -68,9 +81,9 @@ export namespace ExchangeRate {
     const denominator: Decimal = price1.denominator.mul(price2.denominator);
     return ExchangeRate.cast<U1, U3>({
       numerator: numerator as PositiveDecimal,
-      denominator: denominator as PositiveDecimal
+      denominator: denominator as PositiveDecimal,
     });
-  }
+  };
   export const convert2Any = <
     U1 extends CurrencyUnit,
     U2 extends CurrencyUnit,
@@ -80,23 +93,19 @@ export namespace ExchangeRate {
     amount: U1,
     constructor: (value: NonNegativeDecimal) => T,
   ): T => {
-    const result = Decimal(amount).mul(rate.numerator).div(rate.denominator) as NonNegativeDecimal;
+    const result = Decimal(amount)
+      .mul(rate.numerator)
+      .div(rate.denominator) as NonNegativeDecimal;
     return constructor(result);
-  }
+  };
   // WARNING! `CurrencyUnit` fullfils a "non-negative" base for `Decimal` invariant.
-  export const convert = <
-    U1 extends CurrencyUnit,
-    U2 extends CurrencyUnit,
-  >(
+  export const convert = <U1 extends CurrencyUnit, U2 extends CurrencyUnit>(
     rate: ExchangeRate<U1, U2>,
     amount: U1,
     constructor: (value: NonNegativeDecimal) => Result<U2, string>,
   ): Result<U2, string> => convert2Any(rate, amount, constructor);
   // A version of `convert` where the provided constructor is expected to never fail.
-  export const convertSafe = <
-    U1 extends CurrencyUnit,
-    U2 extends CurrencyUnit,
-  >(
+  export const convertSafe = <U1 extends CurrencyUnit, U2 extends CurrencyUnit>(
     rate: ExchangeRate<U1, U2>,
     amount: U1,
     constructor: (value: NonNegativeDecimal) => U2,
@@ -105,17 +114,40 @@ export namespace ExchangeRate {
 const hundred = PositiveDecimal.fromDigits(1, 0, 0);
 const tousand = PositiveDecimal.fromDigits(1, 0, 0, 0);
 const million = PositiveDecimal.multiply(tousand, tousand);
-export const usDollar2UsCent = ExchangeRate.fromPositiveDecimal<UsDollar, UsCent>(hundred);
-export const usCent2UsMillicent = ExchangeRate.fromPositiveDecimal<UsCent, UsMillicent>(tousand);
-export const euro2EuroCent = ExchangeRate.fromPositiveDecimal<Euro, EuroCent>(hundred);
-export const euroCent2EuroMillicent = ExchangeRate.fromPositiveDecimal<EuroCent, EuroMillicent>(tousand);
-export const britishPound2BritishPenny = ExchangeRate.fromPositiveDecimal<BritishPound, BritishPenny>(hundred);
-export const britishPenny2BritishMillipenny = ExchangeRate.fromPositiveDecimal<BritishPenny, BritishMillipenny>(tousand);
-export const bitcoin2Satoshi = ExchangeRate.fromPositiveDecimal<Bitcoin, Satoshi>(
-  PositiveDecimal.multiply(hundred, million)
+export const usDollar2UsCent = ExchangeRate.fromPositiveDecimal<
+  UsDollar,
+  UsCent
+>(hundred);
+export const usCent2UsMillicent = ExchangeRate.fromPositiveDecimal<
+  UsCent,
+  UsMillicent
+>(tousand);
+export const euro2EuroCent = ExchangeRate.fromPositiveDecimal<Euro, EuroCent>(
+  hundred,
 );
-export const satoshi2Millisatoshi = ExchangeRate.fromPositiveDecimal<Satoshi, Millisatoshi>(tousand);
-export const ada2Lovelace = ExchangeRate.fromPositiveDecimal<Ada, Lovelace>(million);
+export const euroCent2EuroMillicent = ExchangeRate.fromPositiveDecimal<
+  EuroCent,
+  EuroMillicent
+>(tousand);
+export const britishPound2BritishPenny = ExchangeRate.fromPositiveDecimal<
+  BritishPound,
+  BritishPenny
+>(hundred);
+export const britishPenny2BritishMillipenny = ExchangeRate.fromPositiveDecimal<
+  BritishPenny,
+  BritishMillipenny
+>(tousand);
+export const bitcoin2Satoshi = ExchangeRate.fromPositiveDecimal<
+  Bitcoin,
+  Satoshi
+>(PositiveDecimal.multiply(hundred, million));
+export const satoshi2Millisatoshi = ExchangeRate.fromPositiveDecimal<
+  Satoshi,
+  Millisatoshi
+>(tousand);
+export const ada2Lovelace = ExchangeRate.fromPositiveDecimal<Ada, Lovelace>(
+  million,
+);
 
 export type Fx = {
   createdAt: ValidDate;
@@ -130,34 +162,56 @@ export type Fx = {
 };
 
 export namespace Fx {
-  const mkMsat2LovelaceExchangeRate = (fx: Fx): ExchangeRate<Millisatoshi, Lovelace> => {
-    const bitcoin2Ada: ExchangeRate<Bitcoin, Ada> = ExchangeRate.reverse(ExchangeRate.pipe(fx.ada2UsDollar, ExchangeRate.reverse(fx.bitcoin2UsDollar)));
-    const millisatoshi2Bitcoin =
+  const mkMsat2LovelaceExchangeRate = (
+    fx: Fx,
+  ): ExchangeRate<Millisatoshi, Lovelace> => {
+    const bitcoin2Ada: ExchangeRate<Bitcoin, Ada> = ExchangeRate.reverse(
       ExchangeRate.pipe(
-        ExchangeRate.reverse(satoshi2Millisatoshi),
-        ExchangeRate.reverse(bitcoin2Satoshi),
-      )
-    return ExchangeRate.pipe(millisatoshi2Bitcoin, ExchangeRate.pipe(bitcoin2Ada, ada2Lovelace));
-  }
-  export const msat2Lovelace = (fx: Fx, amountMsat: Millisatoshi): Result<Lovelace, string> => {
+        fx.ada2UsDollar,
+        ExchangeRate.reverse(fx.bitcoin2UsDollar),
+      ),
+    );
+    const millisatoshi2Bitcoin = ExchangeRate.pipe(
+      ExchangeRate.reverse(satoshi2Millisatoshi),
+      ExchangeRate.reverse(bitcoin2Satoshi),
+    );
+    return ExchangeRate.pipe(
+      millisatoshi2Bitcoin,
+      ExchangeRate.pipe(bitcoin2Ada, ada2Lovelace),
+    );
+  };
+  export const msat2Lovelace = (
+    fx: Fx,
+    amountMsat: Millisatoshi,
+  ): Result<Lovelace, string> => {
     const msat2Lovelace = mkMsat2LovelaceExchangeRate(fx);
-    return ExchangeRate.convert(msat2Lovelace, amountMsat, (d) => Lovelace.fromBigInt(BigInt(d.trunc().toString())));
-  }
-  export const lovelace2Msat = (fx: Fx, amountLovelace: Lovelace): Result<Millisatoshi, string> => {
+    return ExchangeRate.convert(msat2Lovelace, amountMsat, (d) =>
+      Lovelace.fromBigInt(BigInt(d.trunc().toString())),
+    );
+  };
+  export const lovelace2Msat = (
+    fx: Fx,
+    amountLovelace: Lovelace,
+  ): Result<Millisatoshi, string> => {
     const lovelace2Msat = ExchangeRate.reverse(mkMsat2LovelaceExchangeRate(fx));
-    return ExchangeRate.convert(lovelace2Msat, amountLovelace, (d) => Millisatoshi.fromBigInt(BigInt(d.trunc().toString())));
-  }
-  export const lovelace2UsMillicent = (fx: Fx, lovelace: Lovelace): UsMillicent => {
+    return ExchangeRate.convert(lovelace2Msat, amountLovelace, (d) =>
+      Millisatoshi.fromBigInt(BigInt(d.trunc().toString())),
+    );
+  };
+  export const lovelace2UsMillicent = (
+    fx: Fx,
+    lovelace: Lovelace,
+  ): UsMillicent => {
     const lovelace2UsMillicent = ExchangeRate.pipe(
       ExchangeRate.pipe(ExchangeRate.reverse(ada2Lovelace), fx.ada2UsDollar),
-      ExchangeRate.pipe(usDollar2UsCent, usCent2UsMillicent)
+      ExchangeRate.pipe(usDollar2UsCent, usCent2UsMillicent),
     );
     // FIXME: This unarapping not 100% correct as we don't have invariant PositiveDecimal invariant in place...
     return unwrapOrPanic(
       ExchangeRate.convert(lovelace2UsMillicent, lovelace, (d) =>
         UsMillicent.fromBigInt(BigInt(d.trunc().toString())),
       ),
-      `Failed to convert Lovelace to UsMillicent`
-    )
-  }
+      `Failed to convert Lovelace to UsMillicent`,
+    );
+  };
 }

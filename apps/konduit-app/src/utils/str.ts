@@ -9,7 +9,11 @@ import * as hex from "./hex";
  * @param {number} suffixLen - The number of characters to keep at the end.
  * @returns {string} The abbreviated string.
  */
-export const abbreviate = (str: string, prefixLen: number, suffixLen: number): string => {
+export const abbreviate = (
+  str: string,
+  prefixLen: number,
+  suffixLen: number,
+): string => {
   if (!str || str.length <= prefixLen + suffixLen) {
     return str;
   }
@@ -24,7 +28,10 @@ export const abbreviate = (str: string, prefixLen: number, suffixLen: number): s
  * @param {Uint8Array} bytes The byte array to process.
  * @returns {string} The decoded alphanumeric string or a hex string.
  */
-export function formatBytesAlphanumericOrHex(bytes: Uint8Array, hexPrefix: string = "0x"): string {
+export function formatBytesAlphanumericOrHex(
+  bytes: Uint8Array,
+  hexPrefix: string = "0x",
+): string {
   const isStrictlyAlphanumeric = Array.from(bytes).every((b) => {
     const isNum = b >= 48 && b <= 57; // 0-9
     const isUpper = b >= 65 && b <= 90; // A-Z

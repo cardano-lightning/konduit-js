@@ -1,19 +1,16 @@
 <script setup lang="ts">
-import type { UnboundProps as RadioFieldProps } from './Form/RadioField.vue';
-import type { UnboundProps as SelectFieldProps } from './Form/SelectField.vue';
-import type { UnboundProps as TextFieldProps } from './Form/TextField.vue';
+import type { UnboundProps as RadioFieldProps } from "./Form/RadioField.vue";
+import type { UnboundProps as SelectFieldProps } from "./Form/SelectField.vue";
+import type { UnboundProps as TextFieldProps } from "./Form/TextField.vue";
 import { type Props as ButtonProps } from "./Button.vue";
-import ButtonGroup from './ButtonGroup.vue';
-import RadioField from './Form/RadioField.vue';
-import SelectField from './Form/SelectField.vue';
-import TextField from './Form/TextField.vue';
-import { computed, type Ref } from 'vue';
-import { extractFieldErrorsMessages } from './Form/core';
+import ButtonGroup from "./ButtonGroup.vue";
+import RadioField from "./Form/RadioField.vue";
+import SelectField from "./Form/SelectField.vue";
+import TextField from "./Form/TextField.vue";
+import { computed, type Ref } from "vue";
+import { extractFieldErrorsMessages } from "./Form/core";
 
-export type FieldProps =
-  | TextFieldProps
-  | SelectFieldProps
-  | RadioFieldProps;
+export type FieldProps = TextFieldProps | SelectFieldProps | RadioFieldProps;
 
 export type Props<Keys extends string = string> = {
   buttons: ButtonProps[];
@@ -31,72 +28,78 @@ const props = defineProps<Props>();
 // Poor man's "widgets":
 // - we allow groupping two fields per column.
 // - we collect errors for both of them and display them below both of them.
-const groupedFields = computed((): { fields: {name: string, field: FieldProps}[], errors: string[] }[] => {
-  const result = [];
-  let currentRowFields:{name: string, field: FieldProps }[] = [];
-  let currentRowErrors: string[] = [];
+const groupedFields = computed(
+  (): { fields: { name: string; field: FieldProps }[]; errors: string[] }[] => {
+    const result = [];
+    let currentRowFields: { name: string; field: FieldProps }[] = [];
+    let currentRowErrors: string[] = [];
 
-  const extractFieldErrors = (field: { name: string, field: FieldProps }): string[] => {
-    const fieldValue = props.formState[field.name]?.value || null;
-    return extractFieldErrorsMessages(fieldValue, field.field.errors || []);
-  };
+    const extractFieldErrors = (field: {
+      name: string;
+      field: FieldProps;
+    }): string[] => {
+      const fieldValue = props.formState[field.name]?.value || null;
+      return extractFieldErrorsMessages(fieldValue, field.field.errors || []);
+    };
 
-  for(const [name, field] of Object.entries(props.fields)) {
-    // Logic to group fields can be added here if needed
-    if(field.fieldWidth === 'half') {
-      if(currentRowFields.length === 1) {
-        currentRowFields.push({ name, field });
-        currentRowErrors = currentRowErrors.concat(extractFieldErrors({ name, field }));
+    for (const [name, field] of Object.entries(props.fields)) {
+      // Logic to group fields can be added here if needed
+      if (field.fieldWidth === "half") {
+        if (currentRowFields.length === 1) {
+          currentRowFields.push({ name, field });
+          currentRowErrors = currentRowErrors.concat(
+            extractFieldErrors({ name, field }),
+          );
 
-        result.push({ fields: currentRowFields, errors: currentRowErrors });
-        currentRowFields = [];
-        currentRowErrors = [];
+          result.push({ fields: currentRowFields, errors: currentRowErrors });
+          currentRowFields = [];
+          currentRowErrors = [];
+        } else {
+          currentRowFields = [{ name, field }];
+          currentRowErrors = extractFieldErrors({ name, field });
+        }
       } else {
-        currentRowFields = [{ name, field }];
-        currentRowErrors = extractFieldErrors({ name, field });
-      }
-    } else {
-      if(currentRowFields.length === 1) {
+        if (currentRowFields.length === 1) {
+          result.push({
+            fields: currentRowFields,
+            errors: currentRowErrors,
+          });
+          currentRowFields = [];
+          currentRowErrors = [];
+        }
         result.push({
-          fields: currentRowFields,
-          errors: currentRowErrors
+          fields: [{ name, field }],
+          errors: extractFieldErrors({ name, field }),
         });
-        currentRowFields = [];
-        currentRowErrors = [];
       }
+    }
+    if (currentRowFields.length === 1) {
       result.push({
-        fields: [{ name, field }],
-        errors: extractFieldErrors({ name, field })
+        fields: currentRowFields,
+        errors: currentRowErrors,
       });
     }
-  }
-  if(currentRowFields.length === 1) {
-    result.push({
-      fields: currentRowFields,
-      errors: currentRowErrors
-    });
-  }
-  return result;
-});
-
-
+    return result;
+  },
+);
 </script>
 
 <template>
   <form id="form-container" @submit.prevent="props.handleSubmit">
     <div class="form-body">
-      <div
-        v-for="row in groupedFields"
-        class="form-row"
-      >
+      <div v-for="row in groupedFields" class="form-row">
         <div class="fields">
-          <div
-            v-for="{ name, field } in row.fields"
-            :key="name"
-            class="field"
-          >
+          <div v-for="{ name, field } in row.fields" :key="name" class="field">
             <TextField
-              v-if="field.type == 'text' || field.type == 'email' || field.type == 'password' || field.type == 'tel' || field.type == 'number' || field.type == 'date' || field.type == 'url'"
+              v-if="
+                field.type == 'text' ||
+                field.type == 'email' ||
+                field.type == 'password' ||
+                field.type == 'tel' ||
+                field.type == 'number' ||
+                field.type == 'date' ||
+                field.type == 'url'
+              "
               :disabled="field.disabled"
               :errors="field.errors"
               :fieldWidth="field.fieldWidth"
@@ -143,13 +146,16 @@ const groupedFields = computed((): { fields: {name: string, field: FieldProps}[]
           </div>
         </div>
         <ul class="errors" v-if="row.errors && row.errors.length > 0">
-          <li class="error" v-for="error of row.errors" :key='error'>
+          <li class="error" v-for="error of row.errors" :key="error">
             {{ error }}
           </li>
         </ul>
       </div>
     </div>
-    <ButtonGroup :buttons="props.buttons" v-if="props.buttons && props.buttons.length > 0" />
+    <ButtonGroup
+      :buttons="props.buttons"
+      v-if="props.buttons && props.buttons.length > 0"
+    />
   </form>
 </template>
 

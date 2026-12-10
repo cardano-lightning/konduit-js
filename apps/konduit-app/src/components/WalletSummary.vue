@@ -2,7 +2,7 @@
 export type Props = {
   showWalletBalance?: boolean;
   showWalletHistory?: boolean;
-}
+};
 </script>
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
@@ -11,7 +11,10 @@ import DataListing, { type RowConfig } from "../components/DataListing.vue";
 import type { Action } from "../components/DataListing/DataRow.vue";
 // import QrCode from "../components/icons/QrCode.vue";
 import { wallet } from "../store";
-import { Lovelace, NetworkMagicNumber } from "@konduit/konduit-consumer/cardano";
+import {
+  Lovelace,
+  NetworkMagicNumber,
+} from "@konduit/konduit-consumer/cardano";
 import { MISSING_PLACEHOLDER } from "../utils/formatters";
 import { useEmbeddedWalletDetails } from "../composables/walletDetails";
 import { abbreviated } from "../composables/formatters";
@@ -19,7 +22,8 @@ import { useDefaultFormatters } from "../composables/l10n";
 
 const props = defineProps<Props>();
 
-const { formattedLastSyncInfo, cardanoScanLink } = useEmbeddedWalletDetails(wallet);
+const { formattedLastSyncInfo, cardanoScanLink } =
+  useEmbeddedWalletDetails(wallet);
 
 // Address section:
 // * Address display
@@ -63,13 +67,13 @@ const addressActions = computed((): Action[] => {
   actions.push({
     action: "copy" as const,
     message: "Address copied to clipboard.",
-    value: addressBech32.value
+    value: addressBech32.value,
   });
-  if(addressBech32.value) {
+  if (addressBech32.value) {
     actions.push({
       action: "share",
       value: addressBech32.value,
-      title: "Konduit embbeded wallet address"
+      title: "Konduit embbeded wallet address",
     });
   }
   return actions;
@@ -99,39 +103,53 @@ const walletRows = computed(() => {
     }
   })();
 
-  if(network != null) {
-    rows.push({ label: 'Cardano Network', formattedValue: network, actions: [] });
+  if (network != null) {
+    rows.push({
+      label: "Cardano Network",
+      formattedValue: network,
+      actions: [],
+    });
   }
   const walletLovelace = wallet.value?.balance || Lovelace.zero;
-  if(props.showWalletBalance) {
+  if (props.showWalletBalance) {
     const formattedBalanceInfo = (() => {
-      const formattedLovelace = Lovelace.ord.areEqual(walletLovelace, Lovelace.zero) ? '0' : formatters.formatAda(walletLovelace)
-      if(formattedLastSyncInfo.value) {
+      const formattedLovelace = Lovelace.ord.areEqual(
+        walletLovelace,
+        Lovelace.zero,
+      )
+        ? "0"
+        : formatters.formatAda(walletLovelace);
+      if (formattedLastSyncInfo.value) {
         return `${formattedLovelace} (${formattedLastSyncInfo.value})`;
       }
       return formattedLovelace;
     })();
     rows.push({
-      label: 'Wallet Balance',
+      label: "Wallet Balance",
       formattedValue: formattedBalanceInfo,
-      actions: []
+      actions: [],
     });
   }
-  rows.push({ label: 'Address', formattedValue: formattedAddress.value, actions: addressActions.value });
-  if(props.showWalletHistory && cardanoScanLink.value)
+  rows.push({
+    label: "Address",
+    formattedValue: formattedAddress.value,
+    actions: addressActions.value,
+  });
+  if (props.showWalletHistory && cardanoScanLink.value)
     rows.push({
-      label: 'Wallet history',
+      label: "Wallet history",
       formattedValue: "On CardanoScan",
-      actions: [{ url: cardanoScanLink.value, action: "external-link" } as Action]
+      actions: [
+        { url: cardanoScanLink.value, action: "external-link" } as Action,
+      ],
     });
   return rows;
 });
 </script>
 
-
 <template>
   <DataListing :rows="walletRows" />
-    <!-- TODO: Bring back this functionality
+  <!-- TODO: Bring back this functionality
       <QrCode
         class="button"
         title="Show QR code"
@@ -142,7 +160,7 @@ const walletRows = computed(() => {
         title="Share address"
       />
     -->
-    <!--
+  <!--
     <div id="qr-container" v-html="qrSvg" ref="qrContainer"></div>
     -->
 </template>
@@ -156,7 +174,7 @@ const walletRows = computed(() => {
 }
 #address-row .address {
   flex-grow: 1;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: "JetBrains Mono", monospace;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

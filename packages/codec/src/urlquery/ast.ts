@@ -2,9 +2,9 @@ import { ok, err } from "neverthrow";
 import type { Codec } from "../codec.js";
 import type { JsonError } from "../json/codecs.js";
 
-export type QueryValue = string | string[]
+export type QueryValue = string | string[];
 
-export type UrlQuery = Record<string, QueryValue>
+export type UrlQuery = Record<string, QueryValue>;
 
 export const string2UrlQueryCodec: Codec<string, UrlQuery, JsonError> = {
   deserialise: (input: string) => {
@@ -25,7 +25,9 @@ export const string2UrlQueryCodec: Codec<string, UrlQuery, JsonError> = {
 
       return ok(query);
     } catch (e: any) {
-      return err(`Invalid query string: ${e?.message ?? String(e)}` as JsonError);
+      return err(
+        `Invalid query string: ${e?.message ?? String(e)}` as JsonError,
+      );
     }
   },
   serialise: (query: UrlQuery): string => {
@@ -43,5 +45,5 @@ export const string2UrlQueryCodec: Codec<string, UrlQuery, JsonError> = {
     }
 
     return params.toString();
-  }
+  },
 };

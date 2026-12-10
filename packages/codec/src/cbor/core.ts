@@ -17,7 +17,7 @@ export enum CborAdditionalInfo {
   Additional16BitData = 25,
   Additional32BitData = 26,
   Additional64BitData = 27,
-  IndefiniteLength = 31
+  IndefiniteLength = 31,
 }
 
 /** Represents CBOR Major Types, as defined in RFC7049 section 2.1. */
@@ -50,7 +50,7 @@ export enum CborMajorType {
   Tag = 6,
 
   /** Simple values, Floating-point numbers and the "break" stop code. */
-  Simple = 7
+  Simple = 7,
 }
 
 /** Represents a CBOR initial byte. */
@@ -70,7 +70,10 @@ export class CborInitialByte {
    * @param majorType The initial byte major type.
    * @param additionalInfo The initial byte additional info.
    */
-  CborInitialByte(majorType: CborMajorType, additionalInfo: CborAdditionalInfo) {
+  CborInitialByte(
+    majorType: CborMajorType,
+    additionalInfo: CborAdditionalInfo,
+  ) {
     let initialByte = (majorType << 5) | additionalInfo;
     return new CborInitialByte(initialByte);
   }
@@ -124,7 +127,7 @@ export enum CborSimpleValue {
   Null = 22,
 
   /** Represents an undefined value, to be used by an encoder as a substitute for a data item with an encoding problem. */
-  Undefined = 23
+  Undefined = 23,
 }
 
 /** Represents a CBOR semantic tag (major type 6). */
@@ -181,10 +184,11 @@ export enum CborTag {
   Set = 258,
 
   /** Tag value for the Self-Describe CBOR header (0xd9d9f7). */
-  SelfDescribeCbor = 55_799
+  SelfDescribeCbor = 55_799,
 }
 
-export class Indefinite<T extends Cbor[] | Map<Cbor, Cbor>> { // string | Uint8Array |  - ByteString and String are note supported yet
+export class Indefinite<T extends Cbor[] | Map<Cbor, Cbor>> {
+  // string | Uint8Array |  - ByteString and String are note supported yet
   public readonly items: T;
 
   constructor(items: T) {
@@ -212,16 +216,20 @@ export class Indefinite<T extends Cbor[] | Map<Cbor, Cbor>> { // string | Uint8A
   }
 }
 
-export const isIndefinite = <T extends Cbor[] | Map<Cbor, Cbor>>(value: any): value is Indefinite<T> => value instanceof Indefinite;
+export const isIndefinite = <T extends Cbor[] | Map<Cbor, Cbor>>(
+  value: any,
+): value is Indefinite<T> => value instanceof Indefinite;
 
 // export const isIndefiniteString = (value: any): value is Indefinite<string> => isIndefinite(value) && value.isString();
-// 
+//
 // export const isIndefiniteByteString = (value: any): value is Indefinite<Uint8Array> => isIndefinite(value) && value.isByteString();
 
-export const isIndefiniteArray = (value: Cbor): value is Indefinite<Cbor[]> => isIndefinite(value) && value.isArray();
+export const isIndefiniteArray = (value: Cbor): value is Indefinite<Cbor[]> =>
+  isIndefinite(value) && value.isArray();
 
-export const isIndefiniteMap = (value: Cbor): value is Indefinite<Map<Cbor, Cbor>> => isIndefinite(value) && value.isMap();
-
+export const isIndefiniteMap = (
+  value: Cbor,
+): value is Indefinite<Map<Cbor, Cbor>> => isIndefinite(value) && value.isMap();
 
 class CborUndefined {
   public constructor() {}
@@ -232,7 +240,8 @@ class CborUndefined {
 }
 
 export const cborUndefined = new CborUndefined();
-export const isCborUndefined = (value: any): value is CborUndefined => value instanceof CborUndefined;
+export const isCborUndefined = (value: any): value is CborUndefined =>
+  value instanceof CborUndefined;
 
 class CborNull {
   public constructor() {}
@@ -243,13 +252,19 @@ class CborNull {
 }
 
 export const cborNull = new CborNull();
-export const isCborNull = (value: any): value is CborNull => value instanceof CborNull;
+export const isCborNull = (value: any): value is CborNull =>
+  value instanceof CborNull;
 
 export type CborTaggedValue = { tag: CborTag; value: Cbor };
 
 export const isCborTaggedValue = (cbor: Cbor): cbor is CborTaggedValue => {
-  return typeof cbor === "object" && cbor !== null && "tag" in cbor && "value" in cbor;
-}
+  return (
+    typeof cbor === "object" &&
+    cbor !== null &&
+    "tag" in cbor &&
+    "value" in cbor
+  );
+};
 
 // AST representation of the CBOR data
 export type Cbor =

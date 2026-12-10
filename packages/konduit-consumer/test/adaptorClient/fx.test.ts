@@ -4,7 +4,6 @@ import { AdaptorFullInfo } from "../../src/adaptorClient";
 import { expectOk, expectNotNull } from "../assertions";
 import { Millisatoshi } from "../../src/bitcoin";
 
-
 describe("AdaptorFx endpoint (integration with adaptor server)", () => {
   it("hits the adaptor /opt/fx endpoint if adaptor URL is provided", async (t) => {
     const adaptorUrlOpt = import.meta.env.VITE_TEST_ADAPTOR_URL;
@@ -28,7 +27,7 @@ describe("AdaptorFx endpoint (integration with adaptor server)", () => {
     expect(typeof fx.createdAt).toBe("number");
     expect(fx.createdAt).toBeGreaterThan(0);
 
-    const testMsat = Millisatoshi.fromDigits(1,0,0,0,0);
+    const testMsat = Millisatoshi.fromDigits(1, 0, 0, 0, 0);
     const lovelace = expectOk(AdaptorFx.msatToLovelace(fx, testMsat));
     expect(lovelace).toBeGreaterThanOrEqual(0n);
   });

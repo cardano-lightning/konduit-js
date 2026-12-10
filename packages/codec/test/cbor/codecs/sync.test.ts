@@ -21,7 +21,12 @@ import {
   serialiseCbor,
   tupleOf,
 } from "../../../src/cbor/codecs/sync";
-import { type Cbor, Indefinite, isIndefiniteArray, isIndefiniteMap } from "../../../src/cbor/core";
+import {
+  type Cbor,
+  Indefinite,
+  isIndefiniteArray,
+  isIndefiniteMap,
+} from "../../../src/cbor/core";
 import { unwrapOk, unwrapErr, expectOk } from "../../assertions";
 import { HexString } from "../../../src/hexString";
 
@@ -74,7 +79,6 @@ describe("CBOR primitive codecs", () => {
       expectOk(resultZero).toBe(0n);
       expectOk(resultPos).toBe(123n);
     });
-
 
     it("fails on non-bigint types", () => {
       unwrapErr(cbor2IntCodec.deserialise(1 as any));
@@ -169,10 +173,17 @@ describe("CBOR array codec", () => {
 describe("tupleOf codec", () => {
   it("deserialises and serialises a simple fixed-length tuple", () => {
     // This should result in a codec for `[int,string, boolean, boolean]`
-    const codec = tupleOf(definiteLength, cbor2IntCodec, cbor2StringCodec, cbor2BooleanCodec);
+    const codec = tupleOf(
+      definiteLength,
+      cbor2IntCodec,
+      cbor2StringCodec,
+      cbor2BooleanCodec,
+    );
 
     const cborTuple: Cbor = [1n, "hi", true];
-    const decoded: [bigint, string, boolean] = unwrapOk(codec.deserialise(cborTuple));
+    const decoded: [bigint, string, boolean] = unwrapOk(
+      codec.deserialise(cborTuple),
+    );
     expect(decoded).toEqual([1n, "hi", true]);
 
     const reEncoded = codec.serialise(decoded);
@@ -215,7 +226,8 @@ describe("tupleOf codec", () => {
     expect(arr).toHaveLength(2);
     expect(arr[0]).toBe("key");
     let innerOut = arr[1]!;
-    if(!isIndefiniteArray(innerOut)) throw new Error("expected indefinite array");
+    if (!isIndefiniteArray(innerOut))
+      throw new Error("expected indefinite array");
     expect(innerOut.items[0]).toBe(5n);
     expect(innerOut.items[1]).toBe(false);
   });
@@ -229,7 +241,8 @@ describe("tupleOf codec", () => {
     expect(decoded[1]).toEqual([1n, 2n, 3n]);
 
     const reEncoded = codec.serialise(decoded);
-    if(!isIndefiniteArray(reEncoded)) throw new Error("expected indefinite array");
+    if (!isIndefiniteArray(reEncoded))
+      throw new Error("expected indefinite array");
     const arr = reEncoded.items;
     expect(arr[0]).toBe("nums");
     expect(Array.isArray(arr[1])).toBe(true);
@@ -257,7 +270,7 @@ describe("CBOR dictOf and homogeneousMapOf codecs", () => {
 
       const map = new Map<Cbor, Cbor>();
       map.set("name", 123n); // wrong type
-      map.set("age", -1n);   // invalid unsigned
+      map.set("age", -1n); // invalid unsigned
 
       const err = unwrapErr(codec.deserialise(map));
       expect(typeof err).toBe("object");
@@ -292,7 +305,11 @@ describe("CBOR dictOf and homogeneousMapOf codecs", () => {
 
   describe("homogeneousMapOf", () => {
     it("deserialises definite map with typed keys and values", () => {
-      const codec = homogeneousMapOf(definiteLength, cbor2StringCodec, cbor2IntCodec);
+      const codec = homogeneousMapOf(
+        definiteLength,
+        cbor2StringCodec,
+        cbor2IntCodec,
+      );
 
       const raw = new Map<Cbor, Cbor>();
       raw.set("a", 1n);
@@ -305,7 +322,11 @@ describe("CBOR dictOf and homogeneousMapOf codecs", () => {
     });
 
     it("deserialises indefinite map with typed keys and values", () => {
-      const codec = homogeneousMapOf(indefiniteLength, cbor2StringCodec, cbor2IntCodec);
+      const codec = homogeneousMapOf(
+        indefiniteLength,
+        cbor2StringCodec,
+        cbor2IntCodec,
+      );
 
       const inner = new Map<Cbor, Cbor>();
       inner.set("x", 10n);
@@ -318,10 +339,14 @@ describe("CBOR dictOf and homogeneousMapOf codecs", () => {
     });
 
     it("collects key/value errors into a JSON array", () => {
-      const codec = homogeneousMapOf(definiteLength, cbor2StringCodec, cbor2IntCodec);
+      const codec = homogeneousMapOf(
+        definiteLength,
+        cbor2StringCodec,
+        cbor2IntCodec,
+      );
 
       const raw = new Map<Cbor, Cbor>();
-      raw.set(1n, 2n);        // invalid key type
+      raw.set(1n, 2n); // invalid key type
       raw.set("ok", "notInt"); // invalid value type
 
       const err = unwrapErr(codec.deserialise(raw));
@@ -329,7 +354,11 @@ describe("CBOR dictOf and homogeneousMapOf codecs", () => {
     });
 
     it("serialises to definite map when definiteLength flag used", () => {
-      const codec = homogeneousMapOf(definiteLength, cbor2StringCodec, cbor2IntCodec);
+      const codec = homogeneousMapOf(
+        definiteLength,
+        cbor2StringCodec,
+        cbor2IntCodec,
+      );
 
       const value = new Map<string, bigint>();
       value.set("a", 1n);
@@ -343,7 +372,11 @@ describe("CBOR dictOf and homogeneousMapOf codecs", () => {
     });
 
     it("serialises to Indefinite map when indefiniteLength flag used", () => {
-      const codec = homogeneousMapOf(indefiniteLength, cbor2StringCodec, cbor2IntCodec);
+      const codec = homogeneousMapOf(
+        indefiniteLength,
+        cbor2StringCodec,
+        cbor2IntCodec,
+      );
 
       const value = new Map<string, bigint>();
       value.set("k", 5n);
@@ -357,7 +390,6 @@ describe("CBOR dictOf and homogeneousMapOf codecs", () => {
 });
 
 describe("CBOR end-to-end roundtrip with mixed/nested codecs", () => {
-
   it("roundtrips a union of array of ints and array of strings via altCborCodecs", () => {
     type IntArray = bigint[];
     type StrArray = string[];
@@ -382,7 +414,7 @@ describe("CBOR end-to-end roundtrip with mixed/nested codecs", () => {
         }
         // Empty array is ambiguous; choose one branch deterministically
         return serInts(value as IntArray);
-      }
+      },
     );
 
     const originalInts: IntArray = [1n, 2n, 3n];
@@ -420,14 +452,19 @@ describe("CBOR end-to-end roundtrip with mixed/nested codecs", () => {
     const bytes = serialiseCbor(cborIn);
     console.log(`${HexString.fromUint8Array(bytes)}`);
 
-  //   // Deserialise bytes back to CBOR AST
+    //   // Deserialise bytes back to CBOR AST
     const cborOut = unwrapOk(deserialiseCbor(bytes));
     const result = unwrapOk(codec.deserialise(cborOut));
     expect(result).toEqual({ name: "Alice", age: 30n });
   });
 
   it("rountrips a simple triple", () => {
-    const codec = tupleOf(definiteLength, cbor2IntCodec, cbor2StringCodec, cbor2BooleanCodec);
+    const codec = tupleOf(
+      definiteLength,
+      cbor2IntCodec,
+      cbor2StringCodec,
+      cbor2BooleanCodec,
+    );
     const cborIn = codec.serialise([42n, "hello", true]);
     const bytes = serialiseCbor(cborIn);
     console.log(`${HexString.fromUint8Array(bytes)}`);
@@ -443,11 +480,18 @@ describe("CBOR end-to-end roundtrip with mixed/nested codecs", () => {
     // 2: optional string key, bigint value
     // 3: mandatory bigint key, string value
     // 4: optional bigint key, string value
-    const codec: CborCodec<[[string, boolean], [string, bigint] | null, [bigint, string], [bigint, string] | null]> = heterogeneousMapOf(
+    const codec: CborCodec<
+      [
+        [string, boolean],
+        [string, bigint] | null,
+        [bigint, string],
+        [bigint, string] | null,
+      ]
+    > = heterogeneousMapOf(
       definiteLength,
-      [cbor2StringCodec, cbor2BooleanCodec],                 // mandatory
-      mkOptionalEntry(cbor2StringCodec, cbor2IntCodec),       // optional
-      [cbor2IntCodec, cbor2StringCodec],                     // mandatory
+      [cbor2StringCodec, cbor2BooleanCodec], // mandatory
+      mkOptionalEntry(cbor2StringCodec, cbor2IntCodec), // optional
+      [cbor2IntCodec, cbor2StringCodec], // mandatory
       mkOptionalEntry(cbor2IntCodec, cbor2StringCodec),
     );
 
@@ -457,7 +501,10 @@ describe("CBOR end-to-end roundtrip with mixed/nested codecs", () => {
     //  - 3rd mandatory present,
     //  - 4th optional missing
     const cborMap = new Map<any, any>();
-    cborMap.set(cbor2StringCodec.serialise("k1"), cbor2BooleanCodec.serialise(true));
+    cborMap.set(
+      cbor2StringCodec.serialise("k1"),
+      cbor2BooleanCodec.serialise(true),
+    );
     cborMap.set(cbor2StringCodec.serialise("k2"), cbor2IntCodec.serialise(2n));
     cborMap.set(cbor2IntCodec.serialise(3n), cbor2StringCodec.serialise("v3"));
     // no entry for the 4th optional key
@@ -475,15 +522,24 @@ describe("CBOR end-to-end roundtrip with mixed/nested codecs", () => {
 
     // Serialise back; optional-missing field should not be encoded.
     const reencoded = codec.serialise(value) as Map<any, any>;
-    expect(Array.from(reencoded.entries())).toEqual(Array.from(cborMap.entries()));
+    expect(Array.from(reencoded.entries())).toEqual(
+      Array.from(cborMap.entries()),
+    );
   });
 
   it("roundtrips a heterogeneous map with mixed key/value types", () => {
-    const codec = heterogeneousMapOf(definiteLength,
-      [cbor2StringCodec, tupleOf(definiteLength, cbor2IntCodec, cbor2BooleanCodec)],
-      [cbor2IntCodec, cbor2BooleanCodec]
+    const codec = heterogeneousMapOf(
+      definiteLength,
+      [
+        cbor2StringCodec,
+        tupleOf(definiteLength, cbor2IntCodec, cbor2BooleanCodec),
+      ],
+      [cbor2IntCodec, cbor2BooleanCodec],
     );
-    let pairs: [[string, [bigint, boolean]], [bigint, boolean]] = [["key", [42n, false]], [28n, true]];
+    let pairs: [[string, [bigint, boolean]], [bigint, boolean]] = [
+      ["key", [42n, false]],
+      [28n, true],
+    ];
     const cborIn = codec.serialise(pairs);
     const bytes = serialiseCbor(cborIn);
     console.log(`${HexString.fromUint8Array(bytes)}`);

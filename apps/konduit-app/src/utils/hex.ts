@@ -21,12 +21,12 @@ export const decode = (hex: string): Result<Uint8Array, HexDecodingError> => {
     bytes[i / 2] = byte;
   }
   return ok(bytes);
-}
+};
 
 export const unsafeDecode = (hex: string): Uint8Array => {
   const result = decode(hex);
   if (result.isErr()) {
-    throw new Error(`Failed to decode hex string: ${(result.error)}`);
+    throw new Error(`Failed to decode hex string: ${result.error}`);
   }
   return result.value;
-}
+};

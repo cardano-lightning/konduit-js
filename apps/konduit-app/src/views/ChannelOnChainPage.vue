@@ -14,18 +14,19 @@ import type { ActionIcon } from "../components/DataListing/DataRow.vue";
 
 // You now get a fully validated & loaded channel object — guaranteed!
 const props = defineProps<{
-  channel: Channel
-}>()
+  channel: Channel;
+}>();
 
 const { formatAdaInCurrent, toCurrentCurrency } = useFx();
 
 const amount = computed(() => {
-  const adaAmount = AdaAmount.fromLovelace(props.channel?.availableApprovedCapacity || Lovelace.zero);
-  return toCurrentCurrency(adaAmount)
-    .match(
-      amount => amount,
-      () => adaAmount
-    );
+  const adaAmount = AdaAmount.fromLovelace(
+    props.channel?.availableApprovedCapacity || Lovelace.zero,
+  );
+  return toCurrentCurrency(adaAmount).match(
+    (amount) => amount,
+    () => adaAmount,
+  );
 });
 
 const formatters = useDefaultFormatters();
@@ -34,48 +35,83 @@ const rows = computed((): RowConfig[] => {
   const channel = props.channel;
   return [
     "separator",
-    { label: 'Adaptor', formattedValue: channel.adaptorUrl, actions: [] },
-    { label: 'Tag', formattedValue: hex(channel.channelTag), actions: [] },
+    { label: "Adaptor", formattedValue: channel.adaptorUrl, actions: [] },
+    { label: "Tag", formattedValue: hex(channel.channelTag), actions: [] },
     "separator",
-    { label: 'Created at', formattedValue: formatters.formatShortDate(channel.createdAt) },
-    { label: 'Total', formattedValue: formatAdaInCurrent(channel.totalSubmittedCapacity).value },
-    { label: 'Available', formattedValue: formatAdaInCurrent(channel.availableApprovedCapacity).value },
-    "separator",
-    { label: 'History',
-      formattedValue: '10 payments',
-      actions: {
-        rowAction: [{ name: 'channel-payments', params: { tag: hex(channel.channelTag, '') }}, 'chevron-right'] as [OnClick, ActionIcon]
-      }
+    {
+      label: "Created at",
+      formattedValue: formatters.formatShortDate(channel.createdAt),
     },
-    { label: 'On-chain',
-      formattedValue: '1 transaction',
-      actions: {
-        rowAction: [{ name: 'channel-payments', params: { tag: hex(channel.channelTag, '') }}, 'chevron-right'] as [OnClick, ActionIcon]
-      }
+    {
+      label: "Total",
+      formattedValue: formatAdaInCurrent(channel.totalSubmittedCapacity).value,
+    },
+    {
+      label: "Available",
+      formattedValue: formatAdaInCurrent(channel.availableApprovedCapacity)
+        .value,
     },
     "separator",
-    { label: 'Top up channel',
-      formattedValue: '',
+    {
+      label: "History",
+      formattedValue: "10 payments",
       actions: {
-        rowAction: [{ name: 'channel-details', params: { tag: hex(channel.channelTag, '') }}, 'circle-plus'] as [OnClick, ActionIcon]
-      }
+        rowAction: [
+          {
+            name: "channel-payments",
+            params: { tag: hex(channel.channelTag, "") },
+          },
+          "chevron-right",
+        ] as [OnClick, ActionIcon],
+      },
     },
-    { label: 'Close channel',
-      formattedValue: ' ',
+    {
+      label: "On-chain",
+      formattedValue: "1 transaction",
       actions: {
-        rowAction: [{ name: 'channel-details', params: { tag: hex(channel.channelTag, '') }}, 'circle-x'] as [OnClick, ActionIcon]
-      }
+        rowAction: [
+          {
+            name: "channel-payments",
+            params: { tag: hex(channel.channelTag, "") },
+          },
+          "chevron-right",
+        ] as [OnClick, ActionIcon],
+      },
+    },
+    "separator",
+    {
+      label: "Top up channel",
+      formattedValue: "",
+      actions: {
+        rowAction: [
+          {
+            name: "channel-details",
+            params: { tag: hex(channel.channelTag, "") },
+          },
+          "circle-plus",
+        ] as [OnClick, ActionIcon],
+      },
+    },
+    {
+      label: "Close channel",
+      formattedValue: " ",
+      actions: {
+        rowAction: [
+          {
+            name: "channel-details",
+            params: { tag: hex(channel.channelTag, "") },
+          },
+          "circle-x",
+        ] as [OnClick, ActionIcon],
+      },
     },
   ];
 });
-
 </script>
 
 <template>
   <MainContainer>
-    <TheHeader
-      :show-fx-currency-switcher="true"
-    />
+    <TheHeader :show-fx-currency-switcher="true" />
     <div id="body">
       <div class="available">
         <FancyAmount :amount="amount">
@@ -86,7 +122,6 @@ const rows = computed((): RowConfig[] => {
     </div>
   </MainContainer>
 </template>
-
 
 <style scoped>
 #body {

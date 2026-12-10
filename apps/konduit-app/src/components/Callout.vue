@@ -1,5 +1,13 @@
 <script lang="ts">
-export type CalloutVariant = "info" | "warning" | "error" | "success" | "hint" | "critical" | "neutral" | "bug";
+export type CalloutVariant =
+  | "info"
+  | "warning"
+  | "error"
+  | "success"
+  | "hint"
+  | "critical"
+  | "neutral"
+  | "bug";
 
 export type Props = {
   title: string;
@@ -15,22 +23,24 @@ const props = defineProps<Props>();
 </script>
 
 <template>
-<div :class="['callout', props.variant]">
-  <h2>
-    <slot name="icon">
-      <Bug v-if="props.variant === 'bug'" />
-      <TriangleAlert v-if="props.variant === 'warning' || props.variant === 'error'" />
-      <Check v-else-if="props.variant === 'success'" />
-      <Info v-else-if="props.variant === 'info'" />
-      <NotepadPen v-else-if="props.variant === 'hint'" />
-      <Skull v-else-if="props.variant === 'critical'" />
-    </slot>
-    {{ props.title }}
-  </h2>
-  <div class="content">
-  <slot />
+  <div :class="['callout', props.variant]">
+    <h2>
+      <slot name="icon">
+        <Bug v-if="props.variant === 'bug'" />
+        <TriangleAlert
+          v-if="props.variant === 'warning' || props.variant === 'error'"
+        />
+        <Check v-else-if="props.variant === 'success'" />
+        <Info v-else-if="props.variant === 'info'" />
+        <NotepadPen v-else-if="props.variant === 'hint'" />
+        <Skull v-else-if="props.variant === 'critical'" />
+      </slot>
+      {{ props.title }}
+    </h2>
+    <div class="content">
+      <slot />
+    </div>
   </div>
-</div>
 </template>
 
 <style scoped>
@@ -44,34 +54,36 @@ const props = defineProps<Props>();
   padding: var(--data-listing-gap) calc(var(--data-listing-gap) * 0.5);
   place-items: center;
 }
-  .callout h2 {
-    align-items: center;
-    display: flex;
-    font-size: 1em;
-    gap: calc(var(--data-listing-gap) * 0.5);
-    margin: 0;
-    padding: 0;
-  }
-    .callout h2 :deep(svg) {
-      height: 1.2em;
-      width: 1.2em;
-      flex-shrink: 0;
-    }
+.callout h2 {
+  align-items: center;
+  display: flex;
+  font-size: 1em;
+  gap: calc(var(--data-listing-gap) * 0.5);
+  margin: 0;
+  padding: 0;
+}
+.callout h2 :deep(svg) {
+  height: 1.2em;
+  width: 1.2em;
+  flex-shrink: 0;
+}
 
-  .callout .content {
-    line-height: 1.4em;
-    margin: 0;
-    padding: 0;
-    text-align: center;
-  }
+.callout .content {
+  line-height: 1.4em;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
 
-    .callout .content svg {
-      width: 0.2em;
-      height: 0.2em;
-      vertical-align: middle;
-    }
+.callout .content svg {
+  width: 0.2em;
+  height: 0.2em;
+  vertical-align: middle;
+}
 
-.callout.error, .callout.bug, .callout.critical {
+.callout.error,
+.callout.bug,
+.callout.critical {
   background-color: var(--error-background-color);
   border-color: var(--error-border-color);
   color: var(--error-color);
@@ -106,5 +118,4 @@ const props = defineProps<Props>();
   border-color: var(--hint-border-color);
   color: var(--hint-color);
 }
-
 </style>

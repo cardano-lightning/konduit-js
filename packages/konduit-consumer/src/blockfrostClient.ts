@@ -30,11 +30,20 @@ import {
 } from "@konduit/codec/json/codecs";
 import type { JsonDeserialiser } from "@konduit/codec/json/codecs";
 export type { SquashResponse } from "./adaptorClient/squash.js";
-import { bigInt2PositiveBigIntCodec, PositiveBigInt } from "@konduit/codec/integers/big";
-import { DatumHash, DatumOption, InlineDatum, PlutusData, ScriptHash, TransactionUnspentOutput, TxInput } from "./cardano/tx.js";
 import {
-  json2ValueCodec,
-} from "./cardano/connectorClient.js";
+  bigInt2PositiveBigIntCodec,
+  PositiveBigInt,
+} from "@konduit/codec/integers/big";
+import {
+  DatumHash,
+  DatumOption,
+  InlineDatum,
+  PlutusData,
+  ScriptHash,
+  TransactionUnspentOutput,
+  TxInput,
+} from "./cardano/tx.js";
+import { json2ValueCodec } from "./cardano/connectorClient.js";
 import { json2CborCodec } from "@konduit/codec/cbor/codecs/sync";
 import type { Cbor } from "@konduit/codec/cbor/core";
 
@@ -54,7 +63,10 @@ export const blockfrostAddressInfoCodec = (() => {
     amount: jsonCodecs.arrayOf(
       jsonCodecs.objectOf({
         unit: json2StringCodec,
-        quantity: codec.pipe(json2BigIntThroughStringCodec, bigInt2PositiveBigIntCodec),
+        quantity: codec.pipe(
+          json2BigIntThroughStringCodec,
+          bigInt2PositiveBigIntCodec,
+        ),
       }),
     ),
     stake_address: nullable(json2StringCodec),
@@ -86,13 +98,12 @@ export const blockfrostAddressInfoCodec = (() => {
         //  }[];
         //  type: string;
         //};
-        ([address, lovelace]) =>
-          ({
-            address,
-            lovelace,
-            otherAssets,
-            type: apiResponse.type,
-          }),
+        ([address, lovelace]) => ({
+          address,
+          lovelace,
+          otherAssets,
+          type: apiResponse.type,
+        }),
       );
     },
     // Serialisation part is not needed but the current
@@ -104,7 +115,10 @@ export const blockfrostAddressInfoCodec = (() => {
         // We are casting here from NonNegativeBigInt to PositiveBigInt... which in theory is unsafe.
         // It means that we can serialise a value which contains `0` lovelace
         // and then we will have a problem when deserialising it back :-(
-        { unit: "lovelace", quantity: info.lovelace as bigint as PositiveBigInt },
+        {
+          unit: "lovelace",
+          quantity: info.lovelace as bigint as PositiveBigInt,
+        },
         ...info.otherAssets,
       ];
       return {
@@ -141,13 +155,15 @@ export namespace UtxoRecord {
     reference_script_hash: jsonCodecs.nullable(ScriptHash.jsonCodec),
   });
 
-  export const toTransactionUnspentOutput = (utxo: UtxoRecord): TransactionUnspentOutput => {
+  export const toTransactionUnspentOutput = (
+    utxo: UtxoRecord,
+  ): TransactionUnspentOutput => {
     const datumOption: DatumOption | null =
       utxo.inline_datum !== null
         ? ({ plutusData: utxo.inline_datum } as InlineDatum)
         : utxo.data_hash !== null
-        ? (utxo.data_hash as DatumHash)
-        : null;
+          ? (utxo.data_hash as DatumHash)
+          : null;
     return {
       input: TxInput.fromComponents(utxo.tx_hash, utxo.output_index),
       output: {
@@ -155,17 +171,22 @@ export namespace UtxoRecord {
         value: utxo.amount,
         datumOption,
         // FIXME: THIS IS A BUG -> We should use the above endpoint the handle this
-        scriptRef: null
+        scriptRef: null,
       },
     };
-  }
-  export const json2TransactionUnspentOutputDeserialiser: JsonDeserialiser<TransactionUnspentOutput> = codec.rmapDeserialiser(
-    UtxoRecord.jsonCodec.deserialise,
-    (utxoRecord) => UtxoRecord.toTransactionUnspentOutput(utxoRecord),
-  );
+  };
+  export const json2TransactionUnspentOutputDeserialiser: JsonDeserialiser<TransactionUnspentOutput> =
+    codec.rmapDeserialiser(UtxoRecord.jsonCodec.deserialise, (utxoRecord) =>
+      UtxoRecord.toTransactionUnspentOutput(utxoRecord),
+    );
 }
 
-export const mkScriptCborEndpoint = (baseUrl: string, projectId: string): (scriptHash: ScriptHash) => Promise<neverthrow.Result<Cbor, HttpEndpointError>> => {
+export const mkScriptCborEndpoint = (
+  baseUrl: string,
+  projectId: string,
+): ((
+  scriptHash: ScriptHash,
+) => Promise<neverthrow.Result<Cbor, HttpEndpointError>>) => {
   const jsonCodec: JsonCodec<Cbor> = codec.rmap(
     jsonCodecs.objectOf({
       cbor: json2CborCodec,
@@ -178,35 +199,49 @@ export const mkScriptCborEndpoint = (baseUrl: string, projectId: string): (scrip
     (scriptHash) => `/scripts/${scriptHash}/cbor`,
     ResponseDeserialiser.fromJsonDeserialiser(jsonCodec.deserialise),
   );
-  return (scriptHash: ScriptHash): Promise<neverthrow.Result<Cbor, HttpEndpointError>> => {
+  return (
+    scriptHash: ScriptHash,
+  ): Promise<neverthrow.Result<Cbor, HttpEndpointError>> => {
     const defaultHeaders: [string, string][] = [["project_id", projectId]];
     return endpoint(scriptHash, defaultHeaders);
   };
 };
 
 export type BlockfrostClient = {
-  getBalance: (vKey: Ed25519VerificationKey) => Promise<neverthrow.Result<BlockfrostAddressInfo, HttpEndpointError>>;
-  getAddressInfo: (address: AddressBech32) => Promise<neverthrow.Result<BlockfrostAddressInfo, HttpEndpointError>>;
-  utxosAt: (address: AddressBech32) => Promise<neverthrow.Result<TransactionUnspentOutput[], HttpEndpointError>>;
-  submitTx: (txCbor: TxCborBytes) => Promise<neverthrow.Result<TxHash, HttpEndpointError>>;
+  getBalance: (
+    vKey: Ed25519VerificationKey,
+  ) => Promise<neverthrow.Result<BlockfrostAddressInfo, HttpEndpointError>>;
+  getAddressInfo: (
+    address: AddressBech32,
+  ) => Promise<neverthrow.Result<BlockfrostAddressInfo, HttpEndpointError>>;
+  utxosAt: (
+    address: AddressBech32,
+  ) => Promise<
+    neverthrow.Result<TransactionUnspentOutput[], HttpEndpointError>
+  >;
+  submitTx: (
+    txCbor: TxCborBytes,
+  ) => Promise<neverthrow.Result<TxHash, HttpEndpointError>>;
   networkMagicNumber: NetworkMagicNumber;
   projectId: string;
 };
 
-export const mkBlockfrostClient = (projectId: string): neverthrow.Result<BlockfrostClient, string> => {
-  const possibleNetworkInfo: neverthrow.Result<[NetworkMagicNumber, string], string> =
-    (() => {
-      if (projectId.includes("preprod")) {
-        return ok([NetworkMagicNumber.PREPROD, "preprod"]);
-      } else if (projectId.includes("mainnet")) {
-        return ok([NetworkMagicNumber.MAINNET, "mainnet"]);
-      } else if (projectId.includes("preview")) {
-        return ok([NetworkMagicNumber.PREVIEW, "preview"]);
-      }
-      return (err(
-        "Cannot determine network magic number from project ID",
-      ));
-    })();
+export const mkBlockfrostClient = (
+  projectId: string,
+): neverthrow.Result<BlockfrostClient, string> => {
+  const possibleNetworkInfo: neverthrow.Result<
+    [NetworkMagicNumber, string],
+    string
+  > = (() => {
+    if (projectId.includes("preprod")) {
+      return ok([NetworkMagicNumber.PREPROD, "preprod"]);
+    } else if (projectId.includes("mainnet")) {
+      return ok([NetworkMagicNumber.MAINNET, "mainnet"]);
+    } else if (projectId.includes("preview")) {
+      return ok([NetworkMagicNumber.PREVIEW, "preview"]);
+    }
+    return err("Cannot determine network magic number from project ID");
+  })();
 
   return possibleNetworkInfo.map(([networkMagicNumber, env]) => {
     const baseUrl = `https://cardano-${env}.blockfrost.io/api/v0`;
@@ -221,25 +256,28 @@ export const mkBlockfrostClient = (projectId: string): neverthrow.Result<Blockfr
       ),
     );
 
-    const utxosAtEndpoint = mkGetEndpoint<AddressBech32, TransactionUnspentOutput[]>(
+    const utxosAtEndpoint = mkGetEndpoint<
+      AddressBech32,
+      TransactionUnspentOutput[]
+    >(
       baseUrl,
       (addr) => `/addresses/${addr}/utxos?count=100&page=1&order=asc`,
       ResponseDeserialiser.fromJsonDeserialiser(
-        jsonCodecs.arrayOfDeserialiser(UtxoRecord.json2TransactionUnspentOutputDeserialiser)
-      )
+        jsonCodecs.arrayOfDeserialiser(
+          UtxoRecord.json2TransactionUnspentOutputDeserialiser,
+        ),
+      ),
     );
 
     const submitEndpoint = mkPostEndpoint(
       `${baseUrl}/tx/submit`,
       RequestSerialiser.fromOtherSerialiser(
         "application/cbor",
-        (data: ArrayBuffer) => data
+        (data: ArrayBuffer) => data,
       ),
-      ResponseDeserialiser.fromJsonDeserialiser(
-        (txHash) => {
-          return TxHash.jsonCodec.deserialise(txHash);
-        }
-      )
+      ResponseDeserialiser.fromJsonDeserialiser((txHash) => {
+        return TxHash.jsonCodec.deserialise(txHash);
+      }),
     );
 
     return {

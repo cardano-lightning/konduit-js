@@ -18,9 +18,13 @@ import {
   HardenedIdx,
   NonHardenedIdx,
 } from "../src/bip32Ed25519";
-import { readmeExample as readmeExample1 } from "./readme-example-1";
-import { readmeExample as readmeExample2 } from "./readme-example-2";
-import { deriveEd25519XPrv, Mnemonic, useBackend } from "../src/index";
+import {
+  deriveEd25519XPrv,
+  Ed25519PrivateKey,
+  generateMnemonic,
+  Mnemonic,
+  useBackend,
+} from "../src/index";
 import {
   Ed25519PublicKey,
   type Ed25519Signature,
@@ -165,11 +169,27 @@ describe.each(backends)("Cardano key derivation ($name)", (backend) => {
     }
   });
 
-  it("should run first README example successfully", () => {
-    readmeExample1();
+  // Proof of life for the public API: a fresh key signs and verifies.
+  const message = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+  it("signs and verifies with a random key", () => {
+    const sKey = Ed25519PrivateKey.fromRandomBytes().toSigningKey();
+    const vKey = sKey.toVerificationKey();
+    expect(vKey.verify(message, sKey.sign(message))).toBe(true);
   });
 
-  it("should run second README example successfully", async () => {
-    await readmeExample2();
+  it("signs and verifies with a CIP-1852 key from a fresh mnemonic", async () => {
+    const password = new TextEncoder().encode("optional password");
+    const rootKey = await Ed25519RootPrivateKey.fromMnemonic(
+      generateMnemonic("24-words"),
+      password,
+    );
+    const sKey = rootKey.deriveSigningKey(
+      WalletIndex.fromSmallInt(0),
+      KeyRole.External,
+      KeyIndex.fromSmallInt(0),
+    );
+    const vKey = sKey.toVerificationKey();
+    expect(vKey.verify(message, sKey.sign(message))).toBe(true);
   });
 });

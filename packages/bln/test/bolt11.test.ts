@@ -29,7 +29,7 @@ function runParse(s: string): DecodedInvoice {
     },
     (err) => {
       throw err;
-    }
+    },
   );
 }
 
@@ -42,7 +42,7 @@ function runParseURI(s: string): DecodedInvoice {
     },
     (err) => {
       throw err;
-    }
+    },
   );
 }
 

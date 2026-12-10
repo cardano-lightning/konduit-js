@@ -119,10 +119,7 @@ describe("getTxIdFromTxFile", () => {
     result: Result<TxIdHex, unknown>,
     expected: string,
   ): void => {
-    const txId = unwrapOrPanicWith(
-      result,
-      () => "expected a transaction id",
-    );
+    const txId = unwrapOrPanicWith(result, () => "expected a transaction id");
     expect(txId).toBe(expected);
   };
 

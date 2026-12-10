@@ -98,7 +98,8 @@
     "build": "vue-tsc --build",
     "build:package": "tsc --build tsconfig.src.json",
     "prepack": "yarn workspaces foreach -Rpt --from @konduit/konduit-consumer run build:package",
-    "test": "vitest"
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "type": "module",
   "version": "0.0.1"
