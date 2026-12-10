@@ -11,6 +11,7 @@ import {
   getTxIdFromTxFile,
   txIdFromTxIdOutput,
 } from "../src/index";
+import { noCardanoCli } from "./cardanoCli";
 
 const TX_ID =
   "da49ee0105ffceb499f2df54d8c5b62b9bef4b884be975c7e6a4554a6467bcb4";
@@ -125,15 +126,18 @@ describe("getTxIdFromTxFile", () => {
 
   beforeAll(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cardano-cli-txid-"));
-    txFile = buildOfflineTxFile(tmpDir);
     txBodyFile = path.join(tmpDir, "body.json");
+    // The fake cardano-cli tests never read the file, so a path suffices.
+    txFile = !noCardanoCli
+      ? buildOfflineTxFile(tmpDir)
+      : path.join(tmpDir, "tx.json");
   });
 
   afterAll(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("reads the tx id out of a transaction file", () => {
+  it.skipIf(noCardanoCli)("reads the tx id out of a transaction file", () => {
     const expected = execFileSync(
       "cardano-cli",
       ["conway", "transaction", "txid", "--tx-file", txFile],
@@ -144,15 +148,18 @@ describe("getTxIdFromTxFile", () => {
     expectTxId(getTxIdFromTxFile(txFile), expected);
   });
 
-  it("reads the tx id out of a transaction body file", () => {
-    const expected = execFileSync(
-      "cardano-cli",
-      ["conway", "transaction", "txid", "--tx-body-file", txBodyFile],
-      { encoding: "utf-8" },
-    ).trim();
+  it.skipIf(noCardanoCli)(
+    "reads the tx id out of a transaction body file",
+    () => {
+      const expected = execFileSync(
+        "cardano-cli",
+        ["conway", "transaction", "txid", "--tx-body-file", txBodyFile],
+        { encoding: "utf-8" },
+      ).trim();
 
-    expectTxId(getTxIdFromTxBodyFile(txBodyFile), expected);
-  });
+      expectTxId(getTxIdFromTxBodyFile(txBodyFile), expected);
+    },
+  );
 
   it("works with a cardano-cli that predates --output-json", () => {
     // cardano-cli < 10.3.0.0 rejects the flag, so the helper must not use it.

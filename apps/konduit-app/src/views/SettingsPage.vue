@@ -31,6 +31,9 @@ const writeSettings = () => {
 };
 
 const formattedConnector = orPlaceholder(cardanoConnector.value?.baseUrl);
+
+const appVersion = __APP_VERSION__;
+const gitRev = __APP_GIT_REV__;
 </script>
 
 <template>
@@ -53,6 +56,18 @@ const formattedConnector = orPlaceholder(cardanoConnector.value?.baseUrl);
           label: 'Forget',
           formattedValue: '',
           actions: [[forgetReload, 'trash']],
+        },
+        'separator',
+        {
+          label: 'Version',
+          formattedValue: appVersion,
+        },
+        {
+          label: 'Commit',
+          formattedValue: gitRev,
+          actions: [
+            { action: 'copy', message: 'Commit copied.', value: gitRev },
+          ],
         },
       ]"
     />

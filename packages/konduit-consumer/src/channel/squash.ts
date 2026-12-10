@@ -202,7 +202,6 @@ export namespace LockedCheque {
     body: LockedChequeBody,
   ): LockedCheque => {
     const bytes = signingData(tag, body);
-    console.log(bytes);
     const signature = sKey.sign(bytes);
     return {
       body,

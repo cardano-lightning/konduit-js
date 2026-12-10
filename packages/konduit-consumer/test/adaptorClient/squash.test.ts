@@ -48,7 +48,6 @@ describe("SquashResponse serialization/deserialization", () => {
       channelTag,
       vKey,
     );
-    const result = expectOk(json2SquashResponseCodec.deserialise(response));
-    console.log(result);
+    expectOk(json2SquashResponseCodec.deserialise(response));
   });
 });

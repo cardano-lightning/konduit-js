@@ -2,6 +2,28 @@ import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
 import wasm from "vite-plugin-wasm";
+import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+
+// Build info shown in Settings. The app version is the one in package.json.
+const appVersion: string = JSON.parse(
+  readFileSync(new URL("./package.json", import.meta.url), "utf8"),
+).version;
+
+// The commit the app was built from. The Nix build has no .git, so it passes
+// KONDUIT_GIT_REV (`self.shortRev`, or `self.dirtyShortRev`, which already ends
+// in "-dirty"). Otherwise ask git, and fall back to "unknown".
+const gitRev = ((): string => {
+  if (process.env.KONDUIT_GIT_REV) return process.env.KONDUIT_GIT_REV;
+  try {
+    const git = (args: string) =>
+      execSync(`git ${args}`, { cwd: import.meta.dirname, encoding: "utf8" });
+    const rev = git("rev-parse --short HEAD").trim();
+    return git("status --porcelain").trim() ? `${rev}-dirty` : rev;
+  } catch {
+    return "unknown";
+  }
+})();
 
 // Static hosts without rewrites (GitHub Pages) answer unknown paths with
 // 404.html. Emitting a copy of the final index.html under that name lets a
@@ -35,6 +57,10 @@ export default defineConfig({
   // build: KONDUIT_APP_BASE=/konduit-js/. Asset URLs, the router, the PWA
   // manifest (start_url, scope) and the service worker all follow it.
   base: process.env.KONDUIT_APP_BASE || "/",
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+    __APP_GIT_REV__: JSON.stringify(gitRev),
+  },
   resolve: {
     alias: [
       // @undecaf/barcode-detector-polyfill hard-codes a CDN import of zbar.

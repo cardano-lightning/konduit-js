@@ -1,5 +1,6 @@
 {
   repoRoot,
+  gitRev,
   lib,
   stdenv,
   yarn-berry_4,
@@ -9,7 +10,9 @@
 in
   stdenv.mkDerivation (finalAttrs: {
     pname = "konduit-app";
-    version = "0.1.0";
+    version = (lib.importJSON ../apps/konduit-app/package.json).version;
+
+    env.KONDUIT_GIT_REV = gitRev;
 
     src = lib.sourceByRegex ../. [
       "^index.html$"

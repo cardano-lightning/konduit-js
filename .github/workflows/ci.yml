@@ -6,9 +6,9 @@ name: CI
 # - `build-pages` -> `deploy` (pushes to `dev` only): install, compile and
 #   type check (`vue-tsc --build`), build the GitHub Pages variant, deploy.
 #   Nothing else stands in the way.
-# - `test`: type check, both production builds, Playwright smoke test. Runs on
-#   every PR and push, alongside the deploy; a red `test` on `dev` means what
-#   just went live is broken.
+# - `test`: type check, unit tests, both production builds, Playwright smoke
+#   test. Runs on every PR and push, alongside the deploy; a red `test` on
+#   `dev` means what just went live is broken.
 # - `nix`: builds the Nix package (`nix build .#app`, what the NixOS
 #   deployment serves) and the dev shell. Slow; a red `nix` job usually means
 #   the yarn offline-cache hash in nix/default.nix needs updating.
@@ -89,13 +89,10 @@ jobs:
       - name: Type check
         run: yarn vue-tsc --build
 
-      # Vitest in every workspace that has a `test` script. Excluded:
-      # cardano-cli needs the `cardano-cli` binary on PATH, and
-      # konduit-consumer has an integration test that needs a live backend.
+      # Vitest in every workspace, as `yarn test` locally. Tests that need the
+      # `cardano-cli` binary or a live backend skip themselves here.
       - name: Unit tests
-        run:
-          yarn workspaces foreach --all --topological --exclude
-          @konduit/cardano-cli --exclude @konduit/konduit-consumer run test
+        run: yarn test
 
       - name: Build (base /)
         run: yarn vite build apps/konduit-app --mode preprod

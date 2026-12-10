@@ -13,9 +13,12 @@ describe("End-to-end integration: open channel and poll adaptor squash", () => {
   it("opens a channel and polls adaptor squash endpoint until it is indexed", async (test) => {
     // test.skip();
 
-    // Enable WASM logging for debugging, same as connector test
-    if (wasm && typeof wasm.enableLogsAndPanicHook === "function") {
+    // Enable WASM logging for debugging. src/consumer/core.ts already inits the
+    // logger on import, and console_log can only be initialised once.
+    try {
       wasm.enableLogsAndPanicHook(wasm.LogLevel.Debug);
+    } catch {
+      // already initialised
     }
 
     // const keys = testEnv.readOrSkipKeys(test);

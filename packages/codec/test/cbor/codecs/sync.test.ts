@@ -28,7 +28,6 @@ import {
   isIndefiniteMap,
 } from "../../../src/cbor/core";
 import { unwrapOk, unwrapErr, expectOk } from "../../assertions";
-import { HexString } from "../../../src/hexString";
 
 describe("CBOR primitive codecs", () => {
   describe("cbor2BooleanCodec", () => {
@@ -450,7 +449,6 @@ describe("CBOR end-to-end roundtrip with mixed/nested codecs", () => {
     });
     const cborIn = codec.serialise({ name: "Alice", age: 30n } as Person);
     const bytes = serialiseCbor(cborIn);
-    console.log(`${HexString.fromUint8Array(bytes)}`);
 
     //   // Deserialise bytes back to CBOR AST
     const cborOut = unwrapOk(deserialiseCbor(bytes));
@@ -467,7 +465,6 @@ describe("CBOR end-to-end roundtrip with mixed/nested codecs", () => {
     );
     const cborIn = codec.serialise([42n, "hello", true]);
     const bytes = serialiseCbor(cborIn);
-    console.log(`${HexString.fromUint8Array(bytes)}`);
 
     // Deserialise bytes back to CBOR AST
     const cborOut = unwrapOk(deserialiseCbor(bytes));
@@ -510,7 +507,6 @@ describe("CBOR end-to-end roundtrip with mixed/nested codecs", () => {
     // no entry for the 4th optional key
 
     const decoded = codec.deserialise(cborMap);
-    console.log("Decoded heterogeneous map:", decoded);
     expect(decoded.isOk()).toBe(true);
     const value = decoded._unsafeUnwrap();
 
@@ -542,7 +538,6 @@ describe("CBOR end-to-end roundtrip with mixed/nested codecs", () => {
     ];
     const cborIn = codec.serialise(pairs);
     const bytes = serialiseCbor(cborIn);
-    console.log(`${HexString.fromUint8Array(bytes)}`);
 
     // Deserialise bytes back to CBOR AST
     const cborOut = unwrapOk(deserialiseCbor(bytes));
@@ -575,7 +570,6 @@ describe("CBOR end-to-end roundtrip with mixed/nested codecs", () => {
 
     const cborIn = personCodec.serialise(person);
     const bytes = serialiseCbor(cborIn);
-    console.log(`${HexString.fromUint8Array(bytes)}`);
 
     // Deserialise bytes back to CBOR AST
     const cborOut = unwrapOk(deserialiseCbor(bytes));

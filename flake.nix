@@ -47,6 +47,8 @@
         packages = {
           app = pkgs.callPackage ./nix/default.nix {
             repoRoot = ./.;
+            # The sandbox has no .git; vite.config.ts reads this instead.
+            gitRev = inputs.self.shortRev or inputs.self.dirtyShortRev or "unknown";
             inherit nodejs;
             yarn-berry_4 = yarn;
           };

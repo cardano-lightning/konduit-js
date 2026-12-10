@@ -1,8 +1,7 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { execFileSync } from "node:child_process";
 import { Json } from "@konduit/codec/json";
 import { NetworkMagicNumber } from "@konduit/konduit-consumer/cardano";
 import { unwrapOrPanicWith } from "@konduit/konduit-consumer/neverthrow";
@@ -15,45 +14,15 @@ import {
   UtxoMap,
   type Recipient,
 } from "../src/index";
+import { noCardanoCli } from "./cardanoCli";
 
 const TESTNET_MAGIC = NetworkMagicNumber.fromPositiveBigInt(
   PositiveBigInt.fromDigits(4, 2),
 );
 
-/** A payment address of the local testnet; generated offline. */
-let address: string;
-
-beforeAll(() => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cardano-cli-addr-"));
-  try {
-    const vkey = path.join(dir, "wallet.vkey");
-    const skey = path.join(dir, "wallet.skey");
-    const addr = path.join(dir, "wallet.addr");
-    execFileSync("cardano-cli", [
-      "conway",
-      "address",
-      "key-gen",
-      "--verification-key-file",
-      vkey,
-      "--signing-key-file",
-      skey,
-    ]);
-    execFileSync("cardano-cli", [
-      "conway",
-      "address",
-      "build",
-      "--payment-verification-key-file",
-      vkey,
-      "--testnet-magic",
-      "42",
-      "--out-file",
-      addr,
-    ]);
-    address = fs.readFileSync(addr, "utf-8").trim();
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
+/** A testnet payment address; fixed so pure tests need no cardano-cli. */
+const address =
+  "addr_test1vzsyuay6pjdpdgh630wfntua9p8dyttwyplupeuy22vfheqv5dnge";
 
 const withFakeCardanoCli = (script: string, run: () => void): void => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fake-cardano-cli-"));
@@ -193,7 +162,7 @@ describe("transferFunds", () => {
     }
   });
 
-  it("reports a failed utxo query", async () => {
+  it.skipIf(noCardanoCli)("reports a failed utxo query", async () => {
     const originalSocket = process.env.CARDANO_NODE_SOCKET_PATH;
     process.env.CARDANO_NODE_SOCKET_PATH = path.join(
       os.tmpdir(),
@@ -238,7 +207,7 @@ JSON
     });
   });
 
-  it("reports a failed query instead of throwing", () => {
+  it.skipIf(noCardanoCli)("reports a failed query instead of throwing", () => {
     const originalSocket = process.env.CARDANO_NODE_SOCKET_PATH;
     process.env.CARDANO_NODE_SOCKET_PATH = path.join(
       os.tmpdir(),
@@ -277,7 +246,7 @@ JSON
 });
 
 describe("createWallet", () => {
-  it("creates a wallet offline", () => {
+  it.skipIf(noCardanoCli)("creates a wallet offline", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cardano-cli-wallet-"));
     try {
       const result = createWallet(TESTNET_MAGIC, dir);

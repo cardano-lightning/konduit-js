@@ -184,7 +184,6 @@ export const readOrSkipConnectorClient = (
     t.skip();
   }
   const backendUrlStr: string = expectNotNull(backendUrlOpt);
-  console.log(typeof backendUrlStr, backendUrlStr);
   return connectorClient.mkConnectorClient(backendUrlStr);
 };
 

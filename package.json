@@ -7,6 +7,7 @@
   ],
   "scripts": {
     "build": "vue-tsc --build && vite build apps/konduit-app",
+    "test": "yarn workspaces foreach --all --topological run test",
     "test:smoke": "vue-tsc --build apps/konduit-app && vite build apps/konduit-app --mode preprod && KONDUIT_APP_BASE=/konduit-js/ vite build apps/konduit-app --mode preprod --outDir dist-pages && yarn workspace konduit-app test:e2e"
   },
   "devDependencies": {

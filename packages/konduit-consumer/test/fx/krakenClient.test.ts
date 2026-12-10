@@ -7,7 +7,6 @@ describe("Kraken client", () => {
     const client = mkKrakenClient();
 
     const stateResult = await client.getTickers();
-    console.log(stateResult);
     expectOk(stateResult, "Failed to fetch prices from Kraken");
   });
 
@@ -15,7 +14,6 @@ describe("Kraken client", () => {
     const client = mkKrakenClient();
 
     const stateResult = await client.getTicker("ADAUSD");
-    console.log(stateResult);
     expectOk(stateResult, "Failed to fetch prices from Kraken");
   });
 });
