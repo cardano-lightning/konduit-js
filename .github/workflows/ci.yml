@@ -75,7 +75,9 @@ jobs:
 
   test:
     name: Type check and smoke test
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest (26.04): there `playwright install --with-deps` fails,
+    # as the font packages it asks for are not in the image's apt sources.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
