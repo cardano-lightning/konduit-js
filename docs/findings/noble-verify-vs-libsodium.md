@@ -1,7 +1,6 @@
 # noble's Ed25519 `verify` is not libsodium's
 
-2026-12-10 · found while implementing
-[crypto-backends](../proposals/crypto-backends.md)
+2026-12-10 · found while implementing [ADR 0001](../adr/0001-ed25519-backend.md)
 
 ## Finding
 
@@ -21,6 +20,9 @@ to match the chain.
 
 So noble accepts a signature with a torsion component (A + T or R + T, T
 small-order) whenever the cofactored equation holds; libsodium rejects it.
+
+A side note. Client is not at risk from weaker verify: they use it only to
+resync with server, not as something used on-chain.
 
 ## Fix
 
