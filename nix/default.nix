@@ -38,7 +38,7 @@ in
       # If the above command fails because of some missing hashes you should update the missing-hashes.json file:
       # * `$ yarn-berry-fetcher missing-hashes yarn.lock > ./nix/missing-hashes.json`
       # * Then re-run the prefetch command.
-      hash = "sha256-V1IyLoxuInc9HgmgbM4crJRRD8xNI8AT7+JS1vwNg6k=";
+      hash = "sha256-hChbzd1qDLnH4FPLUe1nmvglR1t65ldLEn79o3TKJkY=";
     };
 
     nativeBuildInputs = [

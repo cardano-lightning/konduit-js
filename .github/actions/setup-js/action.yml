@@ -1,0 +1,29 @@
+name: Set up JS toolchain
+description:
+  Node, yarn (via corepack) and `yarn install --immutable`, without Nix.
+
+runs:
+  using: composite
+  steps:
+    # Keep the major version in step with `nodejs` (nodejs_latest) in
+    # flake.nix.
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 26
+        package-manager-cache: false
+
+    # Node 25+ no longer bundles corepack. Corepack provides the yarn version
+    # pinned by `packageManager` in package.json.
+    - name: Enable corepack
+      shell: bash
+      run: npm install --global corepack@latest && corepack enable
+
+    - uses: actions/cache@v6
+      with:
+        path: ~/.yarn/berry/cache
+        key: yarn-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+        restore-keys: yarn-${{ runner.os }}-
+
+    - name: Install dependencies
+      shell: bash
+      run: yarn install --immutable

@@ -68,6 +68,10 @@ and the Cardano connector.
 L1 events can be grouped by tx id or by channel. Offer both views over one data
 source, rather than two screens that each derive their own.
 
+### History
+
+Reports 10 txs regardless. probably hard coded
+
 ## Platform
 
 ### Bump the konduit wasm
@@ -89,8 +93,21 @@ migrating.
 ### Rigorous CI/CD
 
 Goal: iterate quickly without breaking things. At a minimum, every PR runs the
-type check, unit tests, a production build, and the two checks below. Merges to
-main deploy a preview. The next two items are the first concrete pieces.
+type check, unit tests, a production build, and the two checks below. Pushes to
+`dev` deploy a preview (GitHub Pages). The next two items are the first concrete
+pieces.
+
+**Status (2026-12-10).** `.github/workflows/ci.yml` runs independent jobs so
+nothing slow delays the live site. On pushes to `dev`, `build-pages` (plain Node
+and corepack, no Nix) builds the Pages variant and `deploy` publishes it, with
+no checks on that path. `test` (type check, both production builds, Playwright
+smoke skeleton) runs on every PR and push alongside the deploy, so a red `test`
+on `dev` means what just went live is broken. `nix` runs `nix build .#app` and
+builds the dev shell. Still missing: the packages' vitest suites (`cardano-cli`
+needs a real cardano-cli on PATH, which CI doesn't have) and the build-time
+bundle check below. Trade-off: the non-Nix jobs set their Node major version in
+`.github/actions/setup-js`, which must be kept in step with `flake.nix`, and
+their Chromium comes from Playwright rather than nixpkgs.
 
 ### Smoke test the production build in a browser
 
@@ -114,6 +131,12 @@ never touches the bundle. The app has no tests today.
 
 **Done when.** Reintroducing the `decimal.js-i18n` bug (drop its alias in
 `apps/konduit-app/vite.config.ts`) makes the test fail.
+
+**Status (2026-12-10).** Skeleton in place (`apps/konduit-app/e2e/`, see
+`notes/proposals/playwright-smoke-tests.md`): it checks that the app boots to
+its first screen with no errors. It does **not** yet meet "done when": with the
+alias removed the app still boots, because the launch screen never formats an
+amount. That needs a page that does, which waits on the test plan.
 
 ### Build-time check for CJS-where-ESM-exists and duplicate packages
 

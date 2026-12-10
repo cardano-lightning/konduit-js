@@ -154,10 +154,9 @@ const routes = [
 ];
 
 const router = createRouter({
-  history: createWebHistory(
-    // @ts-ignore
-    import.meta.env.BASE_URL || "http://localhost:5173/",
-  ),
+  // Vite's `base` (always set, defaults to "/"), so routes work when the app
+  // is served from a sub-path such as GitHub Pages' /konduit-js/.
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes,
 });
 

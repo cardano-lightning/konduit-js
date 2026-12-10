@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { RouterView } from 'vue-router';
+import { RouterView } from "vue-router";
 // Side effecting import to polyfill missing Intl API
-import '@formatjs/intl-durationformat/polyfill-force.js';
+import "@formatjs/intl-durationformat/polyfill-force.js";
 
 /* The only externals styles are loaded in the main.ts
  * (css does not load in the `.vue` files). We specifically
@@ -12,15 +12,15 @@ import "./colar.css";
 import "normalize.css";
 import "vue-toastification/dist/index.css";
 import { useTheme } from "./composables/theme";
+import { usePwaUpdates } from "./composables/pwa";
 useTheme();
+usePwaUpdates();
 </script>
 
 <template>
   <RouterView />
 </template>
 <style>
-
-
 /* The **only** global styles should reference
  * the html and body elements, and #app container at minimum.
  * Nothing more.
@@ -39,7 +39,9 @@ useTheme();
    * Currently the header has to be included by the page itself.
    */
   --main-container-padding: var(--data-listing-gap);
-  --navbar-padding-bottom: calc(60px + env(safe-area-inset-bottom)); /* Navbar height + safe area */
+  --navbar-padding-bottom: calc(
+    60px + env(safe-area-inset-bottom)
+  ); /* Navbar height + safe area */
 
   /* FIXME: The theming should be reorganized properly - it is still a bit messy
    * but in the future should simplify the refactoring. Ideally we should avoid
@@ -119,13 +121,17 @@ useTheme();
   --missing-data-color: var(--colar-gray-7);
 }
 
-html, body {
+html,
+body {
   background-color: var(--primary-background-color);
   color: var(--primary-color);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  font-family: monospace, Lucida Console, Courier New;
+  font-family:
+    monospace,
+    Lucida Console,
+    Courier New;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   color-scheme: light dark;
@@ -135,7 +141,6 @@ html, body {
   padding: 0;
   overflow-x: hidden; /* Prevent horizontal scroll */
 }
-
 
 /* Center the app column */
 body {
@@ -176,28 +181,37 @@ body {
   color: var(--primary-color) !important;
   opacity: 0.6;
 }
-.Vue-Toastification__container.top-center .Vue-Toastification__toast.cl-toast.Vue-Toastification__toast--error,
-.Vue-Toastification__container.top-center .Vue-Toastification__toast.cl-toast.Vue-Toastification__toast--success,
-.Vue-Toastification__container.top-center .Vue-Toastification__toast.cl-toast.Vue-Toastification__toast--warning,
-.Vue-Toastification__container.top-center .Vue-Toastification__toast.cl-toast.Vue-Toastification__toast--info {
+.Vue-Toastification__container.top-center
+  .Vue-Toastification__toast.cl-toast.Vue-Toastification__toast--error,
+.Vue-Toastification__container.top-center
+  .Vue-Toastification__toast.cl-toast.Vue-Toastification__toast--success,
+.Vue-Toastification__container.top-center
+  .Vue-Toastification__toast.cl-toast.Vue-Toastification__toast--warning,
+.Vue-Toastification__container.top-center
+  .Vue-Toastification__toast.cl-toast.Vue-Toastification__toast--info {
   background: var(--primary-background-color) !important;
-  box-shadow: 0 1px 1px 0 rgba(0, 0, 0, 0.1), 0 2px 15px 0 rgba(0, 0, 0, 0.05) !important;
+  box-shadow:
+    0 1px 1px 0 rgba(0, 0, 0, 0.1),
+    0 2px 15px 0 rgba(0, 0, 0, 0.05) !important;
   border-radius: 0;
   border: 1px solid var(--frame-border-color);
   border-left: none;
   border-right: none;
   border-top: none;
   color: var(--primary-color);
-  font-family: monospace, Lucida Console, Courier New;
+  font-family:
+    monospace,
+    Lucida Console,
+    Courier New;
   font-weight: 400;
   max-width: none !important;
   text-align: center;
   width: 100% !important;
 }
-  .Vue-Toastification__container .Vue-Toastification__toast.cl-toast.cl-toast .Vue-Toastification__progress-bar {
-    /* background: var(--secondary-color) !important; */
-    background: var(--frame-border-color) !important;
-  }
+.Vue-Toastification__container
+  .Vue-Toastification__toast.cl-toast.cl-toast
+  .Vue-Toastification__progress-bar {
+  /* background: var(--secondary-color) !important; */
+  background: var(--frame-border-color) !important;
+}
 </style>
-
-
