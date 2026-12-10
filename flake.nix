@@ -95,6 +95,15 @@
           commonShellHook = ''
             ${config.pre-commit.installationScript}
           '';
+          # Browsers for the e2e smoke tests (apps/konduit-app/e2e). They come
+          # from nixpkgs, so Playwright never downloads any. `@playwright/test`
+          # in apps/konduit-app/package.json must be pinned to exactly
+          # `pkgs.playwright-driver.version`.
+          playwrightEnv = {
+            PLAYWRIGHT_BROWSERS_PATH = "${pkgs.playwright-driver.browsers}";
+            PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
+            PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          };
           # Heavy, optional tooling (sandboxed coding agents). Only used by the
           # `extra` shell: `nix develop .#extra`.
           jailedAgents = let
@@ -148,6 +157,7 @@
               config.treefmt.build.wrapper
             ];
             packages = commonPackages;
+            env = playwrightEnv;
             shellHook = ''
               ${commonShellHook}
               echo 1>&2 "Welcome to the development shell! (heavier tooling: nix develop .#extra)"
@@ -161,6 +171,7 @@
               ]
               ++ jailedAgents;
             packages = commonPackages;
+            env = playwrightEnv;
             shellHook = ''
               ${commonShellHook}
               echo 1>&2 "Welcome to the extra development shell (with jailed agents)!"

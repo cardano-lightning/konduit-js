@@ -23,3 +23,8 @@ dev-dist
 *.njsproj
 *.sln
 *.sw?
+
+# Playwright
+/dist-pages
+/test-results
+/playwright-report

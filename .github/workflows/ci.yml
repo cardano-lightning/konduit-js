@@ -1,0 +1,144 @@
+name: CI
+
+# Independent jobs, so nothing slow stands between a push to `dev` and the
+# live site:
+#
+# - `build-pages` -> `deploy` (pushes to `dev` only): install, build the
+#   GitHub Pages variant, deploy. No checks on this path; speed comes first.
+# - `test`: type check, both production builds, Playwright smoke test. Runs on
+#   every PR and push, alongside the deploy; a red `test` on `dev` means what
+#   just went live is broken.
+# - `nix`: builds the Nix package (`nix build .#app`, what the NixOS
+#   deployment serves) and the dev shell. Slow; a red `nix` job usually means
+#   the yarn offline-cache hash in nix/default.nix needs updating.
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # PRs: a new push cancels the superseded run. Branch pushes get a unique
+  # group, so a new push to `dev` never waits for an older run to finish.
+  group:
+    ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  build-pages:
+    name: Build for GitHub Pages
+    if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-js
+
+      - name: Build (base /konduit-js/)
+        run: yarn build:pages
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/konduit-app/dist-pages
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build-pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # One deployment at a time. A deployment in progress is never cancelled;
+    # if several pushes queue up, only the newest waiting one deploys.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  test:
+    name: Type check and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-js
+
+      - name: Type check
+        run: yarn vue-tsc --build
+
+      - name: Build (base /)
+        run: yarn build:app
+
+      - name: Build for GitHub Pages (base /konduit-js/)
+        run: yarn build:pages
+
+      # Locally the browsers come from nixpkgs; here Playwright downloads the
+      # build that matches the pinned @playwright/test.
+      - name: Playwright version
+        id: playwright
+        run:
+          echo "version=$(yarn workspace konduit-app playwright --version | awk
+          '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key:
+            playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        run:
+          yarn workspace konduit-app playwright install --with-deps --only-shell
+          chromium
+
+      - name: Smoke test both builds
+        run: yarn workspace konduit-app test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            apps/konduit-app/playwright-report/
+            apps/konduit-app/test-results/
+          retention-days: 14
+
+  nix:
+    name: Nix package and dev shell
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v32
+
+      # Caches the Nix store (toolchain, yarn offline cache) between runs.
+      - uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key:
+            nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock',
+            'nix/**', 'yarn.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          gc-max-store-size-linux: 5G
+          purge: true
+          purge-prefixes: nix-${{ runner.os }}-
+          purge-created: 0
+          purge-primary-key: never
+
+      - name: Build the app package
+        run: nix build .#app --print-build-logs
+
+      - name: Build the dev shell
+        run: nix develop -c true

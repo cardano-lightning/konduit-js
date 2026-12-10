@@ -5,6 +5,11 @@ import wasm from "vite-plugin-wasm";
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Public path the app is served from. Defaults to "/" (dev server, `vite
+  // preview`, the NixOS/nginx deployment). The GitHub Pages build sets
+  // KONDUIT_APP_BASE=/konduit-js/. Asset URLs, the router, the PWA manifest
+  // (start_url, scope) and the service worker all follow it.
+  base: process.env.KONDUIT_APP_BASE || "/",
   resolve: {
     alias: [
       // @undecaf/barcode-detector-polyfill hard-codes a CDN import of zbar.
